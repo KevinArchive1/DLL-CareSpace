@@ -1,0 +1,57 @@
+/* Design tokens and base resets only. All component styles live in *.module.css files. */
+:root {
+  --color-bg: #f7faf8;
+  --color-surface: #ffffff;
+  --color-ink: #1f3a40;
+  --color-muted: #5a747a;
+  --color-primary: #2f7d8b;
+  --color-primary-dark: #22606c;
+  --color-sage: #8fb8a3;
+  --color-sage-soft: #e4f0e9;
+  --color-sky-soft: #e6f2f5;
+  --color-cream: #f3ead8;
+  --color-cream-soft: #fbf6ec;
+  --color-border: #dbe7e5;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 10px 30px rgba(31, 58, 64, 0.08);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: var(--color-ink);
+  background: var(--color-bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+a {
+  color: var(--color-primary-dark);
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}

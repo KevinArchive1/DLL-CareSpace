@@ -1,0 +1,426 @@
+.hero {
+  padding: 72px 0 84px;
+  background:
+    radial-gradient(circle at 85% 20%, rgba(143, 184, 163, 0.25), transparent 42%),
+    radial-gradient(circle at 10% 80%, rgba(47, 125, 139, 0.12), transparent 45%),
+    linear-gradient(180deg, var(--color-sky-soft), var(--color-bg));
+}
+
+.heroGrid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 48px;
+  align-items: center;
+}
+
+.eyebrow {
+  display: inline-block;
+  margin-bottom: 14px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-primary-dark);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.heroTitle {
+  font-size: clamp(2.1rem, 4.4vw, 3.3rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin-bottom: 18px;
+}
+
+.heroTitleAccent {
+  color: var(--color-primary);
+}
+
+.heroText {
+  font-size: 1.08rem;
+  color: var(--color-muted);
+  max-width: 56ch;
+  margin-bottom: 28px;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.heroPanel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  padding: 28px;
+}
+
+.heroPanelTitle {
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+
+.balanceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--color-sky-soft);
+  margin-bottom: 12px;
+}
+
+.balanceRowWarm {
+  background: var(--color-cream-soft);
+  margin-bottom: 0;
+}
+
+.balanceLabel {
+  font-weight: 700;
+  font-size: 0.98rem;
+}
+
+.balanceSub {
+  font-size: 0.82rem;
+  color: var(--color-muted);
+}
+
+.balanceIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--color-surface);
+  display: grid;
+  place-items: center;
+  color: var(--color-primary);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.heroPanelNote {
+  margin: 18px 0 0;
+  font-size: 0.88rem;
+  color: var(--color-muted);
+  border-top: 1px solid var(--color-border);
+  padding-top: 14px;
+}
+
+.section {
+  padding: 72px 0;
+}
+
+.sectionAlt {
+  background: var(--color-surface);
+}
+
+.sectionCream {
+  background: var(--color-cream-soft);
+}
+
+.sectionHead {
+  max-width: 660px;
+  margin-bottom: 36px;
+}
+
+.sectionTitle {
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  margin-bottom: 12px;
+}
+
+.sectionLead {
+  color: var(--color-muted);
+  font-size: 1.02rem;
+  margin-bottom: 0;
+}
+
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 20px;
+}
+
+.toolCard {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.toolCard:hover {
+  transform: translateY(-3px);
+  border-color: var(--color-sage);
+}
+
+.toolTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.toolInitial {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--color-sage-soft);
+  color: var(--color-primary-dark);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+.toolTag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-primary-dark);
+  background: var(--color-sky-soft);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.toolName {
+  font-size: 1.12rem;
+  margin-bottom: 8px;
+}
+
+.toolDesc {
+  color: var(--color-muted);
+  font-size: 0.93rem;
+  margin-bottom: 18px;
+  flex: 1;
+}
+
+.toolLink {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-primary-dark);
+}
+
+.sectionActions {
+  margin-top: 28px;
+  display: flex;
+  justify-content: center;
+}
+
+.supportBanner {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 32px;
+  align-items: center;
+  background: linear-gradient(135deg, var(--color-primary), #3d8e8a);
+  color: #ffffff;
+  border-radius: 24px;
+  padding: 40px;
+  box-shadow: var(--shadow);
+}
+
+.supportBanner h2 {
+  font-size: clamp(1.5rem, 2.8vw, 2rem);
+  margin-bottom: 10px;
+}
+
+.supportBanner p {
+  color: rgba(255, 255, 255, 0.9);
+  margin-bottom: 0;
+}
+
+.bannerActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-bottom: 30px;
+}
+
+.stepCard {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 22px;
+}
+
+.stepNumber {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-bottom: 12px;
+}
+
+.stepTitle {
+  font-size: 1rem;
+  margin-bottom: 6px;
+}
+
+.stepText {
+  font-size: 0.9rem;
+  color: var(--color-muted);
+  margin-bottom: 0;
+}
+
+.reminderBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 26px 30px;
+}
+
+.reminderTitle {
+  font-size: 1.12rem;
+  margin-bottom: 6px;
+}
+
+.reminderText {
+  color: var(--color-muted);
+  margin-bottom: 0;
+  max-width: 62ch;
+}
+
+.guidanceGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+
+.guidanceCard {
+  display: flex;
+  gap: 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 22px;
+}
+
+.guidanceBadge {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-sage-soft);
+  color: var(--color-primary-dark);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.guidanceTitle {
+  font-size: 1rem;
+  margin-bottom: 4px;
+}
+
+.guidanceText {
+  font-size: 0.92rem;
+  color: var(--color-muted);
+  margin-bottom: 0;
+}
+
+.balanceCallout {
+  margin-top: 26px;
+  background: var(--color-cream);
+  border-radius: var(--radius);
+  padding: 22px 28px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.helpGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.helpCard {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+
+.helpCardAlert {
+  background: var(--color-cream-soft);
+  border-color: #ecd9bc;
+}
+
+.helpTitle {
+  font-size: 1.04rem;
+  margin-bottom: 8px;
+}
+
+.helpText {
+  font-size: 0.92rem;
+  color: var(--color-muted);
+  margin-bottom: 0;
+}
+
+@media (max-width: 860px) {
+  .heroGrid,
+  .supportBanner {
+    grid-template-columns: 1fr;
+  }
+
+  .bannerActions {
+    justify-content: flex-start;
+  }
+
+  .steps,
+  .helpGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .hero {
+    padding: 44px 0 56px;
+  }
+
+  .section {
+    padding: 52px 0;
+  }
+
+  .guidanceGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .supportBanner {
+    padding: 28px 22px;
+  }
+
+  .reminderBox {
+    padding: 22px;
+  }
+}
