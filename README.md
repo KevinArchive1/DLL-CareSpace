@@ -95,6 +95,21 @@ npm run build
 - SQLite is the default database; `config.settings.prod` supports an external database via `DATABASE_ENGINE` / `DATABASE_*` environment variables.
 - Not included in v1: email/SMS delivery, file attachments, background workers, analytics, PDF exports.
 
+### PythonAnywhere (backend) + Netlify (frontend)
+
+1. **Netlify (frontend)**: base `frontend`, build `npm run build`, publish `dist`. Add env vars `VITE_API_BASE_URL=https://<username>.pythonanywhere.com`, `VITE_DISPLAY_TIMEZONE=Asia/Manila`, `VITE_CAMPUS_UTC_OFFSET=+08:00`. SPA routing is handled by `frontend/public/_redirects`.
+2. **PythonAnywhere (backend)**: clone the repo, create a virtualenv, and `pip install -r backend/requirements.txt`.
+3. Copy `backend/.env.pythonanywhere.example` to `backend/.env` and fill in real values (especially `DJANGO_SECRET_KEY`, your PythonAnywhere domain, and the Netlify origin).
+4. In the PythonAnywhere Web tab, use a manual-config Python web app and replace its WSGI config with the template in `backend/deploy_pythonanywhere_wsgi.py` (update username/path).
+5. Run in a PythonAnywhere Bash console from `backend/`:
+   ```bash
+   python manage.py migrate
+   python manage.py collectstatic --noinput
+   python manage.py create_admin
+   ```
+6. Set the PythonAnywhere static files mapping if you want PA to serve `/static/` directly: URL `/static/` -> `/home/<username>/DLL-CareSpace/backend/staticfiles/`. (WhiteNoise also works.)
+7. Reload the PythonAnywhere web app, then confirm `https://<username>.pythonanywhere.com/api/v1/consultants/` responds and the Netlify site can sign in/book/chat.
+
 ## UI reference
 
 The public layout is adapted from `958209135_1226816666969568_2872019328543693486_n.jpg` ("Mindful Balance"), with a calming soft blue/teal, sage, and warm cream palette.

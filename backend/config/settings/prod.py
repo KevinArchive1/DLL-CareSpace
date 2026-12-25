@@ -16,6 +16,14 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "")
 
+# PythonAnywhere/most hosted deployments terminate TLS at the proxy.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+
 if SECRET_KEY.startswith("django-insecure-") or len(SECRET_KEY) < 32:
     raise RuntimeError("Set a strong DJANGO_SECRET_KEY before using production settings.")
 
