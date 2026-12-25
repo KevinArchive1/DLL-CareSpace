@@ -1,15 +1,15 @@
-# DLL CareSpace — Consultation System Plan
+# DLL carespace — Consultation System Plan
 
 ## Goal
-**DLL CareSpace** is primarily a public **infographic / wellness information website** with AI support tool links and guidance content, plus a logged-in **consultation booking and chat feature**.
+**DLL carespace** is primarily a public **infographic / wellness information website** with AI support tool links and guidance content, plus a logged-in **consultation booking and chat feature**.
 
-Visual/content reference: `958209135_1226816666969568_2872019328543693486_n.jpg` (Mindful Balance layout), adapted to **DLL CareSpace — AI + You, A Healthier, Happier You** with "consultants" instead of "Guidance Office".
+Visual/content reference: `958209135_1226816666969568_2872019328543693486_n.jpg` (Mindful Balance layout), adapted to **DLL carespace** with "consultants" instead of "Guidance Office".
 
 Stack: **Django 5.2 + Django REST Framework + SimpleJWT** (`backend/`) and **React + Vite** (`frontend/`).
 
 ## Public website (no login required)
 Adapted from the reference image's structure:
-- **Header / navigation:** DLL CareSpace brand + "AI + You, A Healthier, Happier You"; links: Home, Explore AI Tools, Emotional Intelligence, Counseling, About, plus Sign In
+- **Header / navigation:** DLL carespace brand + "AI + You, A Healthier, Happier You"; links: Home, Explore AI Tools, Emotional Intelligence, Counseling, About, plus Sign In
 - **Hero:** "Your feelings matter. Support can start here." Message about using AI for reflection with balance and reaching out to consultants for professional support. CTAs: **Explore AI Support Tools**, **Schedule with a Consultant**
 - **AI Support Tools section:** external links with short descriptions — **ChatGPT** (express thoughts, journal, get support), **Wysa** (friendly AI companion for mental health), **Youper** (track mood, build healthier habits), **Claude** (reflect, explore, find clarity), plus **Explore More Tools**. Static content only; no backend.
 - **Human support section:** "Prefer to talk to a person?" → **Connect with a Consultant / Book a Counseling Session**
@@ -74,7 +74,7 @@ Safeguards for admin account management: an admin cannot deactivate or demote th
 
 ## Frontend structure
 ```
-DLL CareSpace/
+DLL carespace/
 ├── PLAN.md
 ├── backend/                 # Django project
 │   ├── config/              # settings (dev/prod), urls, wsgi

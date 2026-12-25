@@ -65,7 +65,7 @@ export default function HomePage({ onOpenBooking }) {
   return (
     <>
       <section className={styles.hero} id="home">
-        <div className={`container ${styles.heroGrid}`}>
+        <div className={`${ui.container} ${styles.heroGrid}`}>
           <div>
             <span className={styles.eyebrow}>Mindful Balance · Student Support</span>
             <h1 className={styles.heroTitle}>
@@ -145,7 +145,7 @@ export default function HomePage({ onOpenBooking }) {
             <div>
               <h2>Prefer to talk to a person?</h2>
               <p>
-                Connect with a DLL CareSpace consultant. Request a counseling session and
+                Connect with a DLL carespace consultant. Request a counseling session and
                 receive support from someone who is there to listen.
               </p>
             </div>
@@ -247,7 +247,7 @@ export default function HomePage({ onOpenBooking }) {
               <h3 className={styles.helpTitle}>Privacy Reminder</h3>
               <p className={styles.helpText}>
                 Protect your personal information. Avoid sharing sensitive details with AI
-                tools, and keep your DLL CareSpace account credentials private.
+                tools, and keep your DLL carespace account credentials private.
               </p>
             </div>
             <div className={styles.helpCard}>
@@ -262,7 +262,7 @@ export default function HomePage({ onOpenBooking }) {
               <p className={styles.helpText}>
                 If you are in immediate danger or having thoughts of harming yourself,
                 contact your local emergency services or a crisis hotline right away.
-                DLL CareSpace is not an emergency service.
+                DLL carespace is not an emergency service.
               </p>
             </div>
           </div>

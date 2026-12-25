@@ -5,6 +5,7 @@ from .views import (
     AdminAccountDetailView,
     AdminAccountListCreateView,
     ChangePasswordView,
+    ConsultantListView,
     LoginView,
     LogoutView,
     MeView,
@@ -20,6 +21,7 @@ urlpatterns = [
     path("auth/me/", MeView.as_view(), name="me"),
     path("auth/register/", RegisterView.as_view(), name="register"),
     path("auth/change-password/", ChangePasswordView.as_view(), name="change-password"),
+    path("consultants/", ConsultantListView.as_view(), name="consultants"),
     path("admin/accounts/", AdminAccountListCreateView.as_view(), name="admin-accounts"),
     path(
         "admin/accounts/<int:pk>/",

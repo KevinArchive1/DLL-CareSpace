@@ -1,21 +1,23 @@
 /* Design tokens and base resets only. All component styles live in *.module.css files. */
 :root {
-  --color-bg: #f7faf8;
+  --color-bg: #fbf8f4;
   --color-surface: #ffffff;
-  --color-ink: #1f3a40;
-  --color-muted: #5a747a;
-  --color-primary: #2f7d8b;
-  --color-primary-dark: #22606c;
-  --color-sage: #8fb8a3;
-  --color-sage-soft: #e4f0e9;
-  --color-sky-soft: #e6f2f5;
-  --color-cream: #f3ead8;
-  --color-cream-soft: #fbf6ec;
-  --color-border: #dbe7e5;
-  --radius: 16px;
-  --radius-sm: 10px;
-  --shadow: 0 10px 30px rgba(31, 58, 64, 0.08);
-  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --color-ink: #2f3652;
+  --color-muted: #6b7288;
+  --color-primary: #5b7ea6;
+  --color-primary-dark: #3f648f;
+  --color-accent: #d7b08a;
+  --color-accent-soft: #fbf1e6;
+  --color-blue-soft: #eef4f9;
+  --color-cream: #f7ead8;
+  --color-cream-soft: #fdf8f1;
+  --color-border: #e6e0d8;
+  --radius-lg: 28px;
+  --radius: 20px;
+  --radius-sm: 12px;
+  --shadow: 0 14px 36px rgba(47, 54, 82, 0.08);
+  --shadow-soft: 0 6px 18px rgba(47, 54, 82, 0.06);
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   color: var(--color-ink);
   background: var(--color-bg);
 }
@@ -54,4 +56,10 @@ a {
 :focus-visible {
   outline: 3px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

@@ -1,0 +1,152 @@
+.site {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+}
+
+.header {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.headerInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 74px;
+  padding-block: 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--color-ink);
+  flex-shrink: 0;
+}
+
+.brandMark {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  box-shadow: 0 6px 14px rgba(91, 126, 166, 0.2);
+}
+
+.brandName {
+  display: block;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.brandTagline {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--color-muted);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.navLink {
+  text-decoration: none;
+  color: var(--color-ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+  transition: color 0.15s ease;
+}
+
+.navLink:hover {
+  color: var(--color-primary-dark);
+}
+
+.userArea {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.roleChip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+  color: #4f6f57;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.userName {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.signOut {
+  padding: 7px 14px;
+  font-size: 0.85rem;
+}
+
+.drawerUser {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.drawerName {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.main {
+  flex: 1;
+  padding-block: 36px 56px;
+}
+
+.footer {
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  padding: 20px 0;
+  color: var(--color-muted);
+  font-size: 0.86rem;
+}
+
+.footer p {
+  margin: 0;
+}
+
+@media (max-width: 1024px) {
+  .nav,
+  .userArea {
+    display: none;
+  }
+
+  .headerInner {
+    min-height: 68px;
+  }
+}
+
+@media (max-width: 600px) {
+  .brandMark {
+    width: 36px;
+    height: 36px;
+  }
+
+  .brandName {
+    font-size: 0.98rem;
+  }
+
+  .main {
+    padding-block: 24px 40px;
+  }
+}

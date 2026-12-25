@@ -83,6 +83,20 @@ class AuthTests(APITestCase):
         )
 
 
+class ConsultantListTests(APITestCase):
+    def test_only_active_consultants_listed_for_authenticated_users(self):
+        User.objects.create_user(username="c1", password=PASSWORD, role=User.Role.CONSULTANT)
+        User.objects.create_user(
+            username="c2", password=PASSWORD, role=User.Role.CONSULTANT, is_active=False
+        )
+        User.objects.create_user(username="s1", password=PASSWORD, role=User.Role.STUDENT)
+        student = User.objects.get(username="s1")
+        self.client.force_authenticate(user=student)
+        response = self.client.get(reverse("consultants"))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual([item["username"] for item in response.data], ["c1"])
+
+
 class CreateAdminCommandTests(APITestCase):
     def test_create_admin_and_reset(self):
         out = StringIO()

@@ -1,0 +1,76 @@
+.panel {
+  padding: 24px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.head h2 {
+  font-size: 1.14rem;
+  margin: 0;
+}
+
+.count {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--color-cream);
+  color: #7a5a2f;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  font-size: 0.9rem;
+}
+
+.unread {
+  background: var(--color-blue-soft);
+  border-color: #d7e3ef;
+}
+
+.message {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+
+.markButton {
+  flex-shrink: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary-dark);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px;
+  min-height: 32px;
+}
+
+@media (max-width: 600px) {
+  .panel {
+    padding: 18px;
+  }
+}

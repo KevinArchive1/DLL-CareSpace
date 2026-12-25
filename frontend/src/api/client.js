@@ -1,0 +1,162 @@
+const API_ROOT = `${(import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, "")}/v1`;
+const ACCESS_KEY = "dll_carespace_access";
+const REFRESH_KEY = "dll_carespace_refresh";
+
+export class ApiError extends Error {
+  constructor(message, status, data) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.data = data;
+  }
+}
+
+export const getAccessToken = () => localStorage.getItem(ACCESS_KEY);
+export const getRefreshToken = () => localStorage.getItem(REFRESH_KEY);
+
+export function setTokens(access, refresh) {
+  localStorage.setItem(ACCESS_KEY, access);
+  if (refresh) localStorage.setItem(REFRESH_KEY, refresh);
+}
+
+export function clearTokens() {
+  localStorage.removeItem(ACCESS_KEY);
+  localStorage.removeItem(REFRESH_KEY);
+}
+
+function errorMessage(data, fallback) {
+  if (!data || typeof data !== "object") return fallback;
+  if (typeof data.detail === "string") return data.detail;
+  for (const [field, value] of Object.entries(data)) {
+    const text = Array.isArray(value) ? value[0] : value;
+    if (typeof text === "string") return `${field}: ${text}`;
+  }
+  return fallback;
+}
+
+async function rawRequest(path, { method = "GET", body, auth = true } = {}) {
+  const headers = { Accept: "application/json" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const token = auth ? getAccessToken() : null;
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return fetch(`${API_ROOT}${path}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+}
+
+async function refreshAccessToken() {
+  const refresh = getRefreshToken();
+  if (!refresh) return false;
+  const response = await rawRequest("/auth/token/refresh/", {
+    method: "POST",
+    body: { refresh },
+    auth: false,
+  });
+  if (!response.ok) {
+    clearTokens();
+    return false;
+  }
+  const data = await response.json();
+  setTokens(data.access, data.refresh || refresh);
+  return true;
+}
+
+export async function apiRequest(path, options = {}) {
+  let response = await rawRequest(path, options);
+  if (response.status === 401 && options.auth !== false && getRefreshToken()) {
+    if (await refreshAccessToken()) {
+      response = await rawRequest(path, options);
+    }
+  }
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    if (response.status === 401) clearTokens();
+    throw new ApiError(
+      errorMessage(data, `Request failed (${response.status}).`),
+      response.status,
+      data
+    );
+  }
+  if (response.status === 204) return null;
+  return response.json();
+}
+
+function queryString(params = {}) {
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      search.set(key, String(value));
+    }
+  });
+  const text = search.toString();
+  return text ? `?${text}` : "";
+}
+
+export const authApi = {
+  async login(username, password) {
+    const tokens = await apiRequest("/auth/token/", {
+      method: "POST",
+      body: { username, password },
+      auth: false,
+    });
+    setTokens(tokens.access, tokens.refresh);
+    return apiRequest("/auth/me/");
+  },
+  register(payload) {
+    return apiRequest("/auth/register/", { method: "POST", body: payload, auth: false });
+  },
+  async logout() {
+    const refresh = getRefreshToken();
+    try {
+      if (refresh) {
+        await apiRequest("/auth/logout/", { method: "POST", body: { refresh } });
+      }
+    } finally {
+      clearTokens();
+    }
+  },
+  me: () => apiRequest("/auth/me/"),
+  updateMe: (payload) => apiRequest("/auth/me/", { method: "PATCH", body: payload }),
+  changePassword: (payload) =>
+    apiRequest("/auth/change-password/", { method: "POST", body: payload }),
+};
+
+export const bookingApi = {
+  getConsultants: () => apiRequest("/consultants/"),
+  getAppointments: (params) => apiRequest(`/appointments/${queryString(params)}`),
+  createAppointment: (payload) =>
+    apiRequest("/appointments/", { method: "POST", body: payload }),
+  action: (id, action) =>
+    apiRequest(`/appointments/${id}/${action}/`, { method: "POST" }),
+  getAvailability: (params) => apiRequest(`/appointments/availability/${queryString(params)}`),
+  getNotifications: () => apiRequest("/appointments/notifications/"),
+  markNotificationRead: (id) =>
+    apiRequest(`/appointments/notifications/${id}/read/`, { method: "PATCH" }),
+  getUnavailability: (params) =>
+    apiRequest(`/appointments/unavailability/${queryString(params)}`),
+  createUnavailability: (payload) =>
+    apiRequest("/appointments/unavailability/", { method: "POST", body: payload }),
+  deleteUnavailability: (id) =>
+    apiRequest(`/appointments/unavailability/${id}/`, { method: "DELETE" }),
+};
+
+export const chatApi = {
+  getMessages: (appointmentId) =>
+    apiRequest(`/appointments/${appointmentId}/messages/`),
+  sendMessage: (appointmentId, body) =>
+    apiRequest(`/appointments/${appointmentId}/messages/`, { method: "POST", body: { body } }),
+  markRead: (appointmentId) =>
+    apiRequest(`/appointments/${appointmentId}/messages/read/`, { method: "POST" }),
+};
+
+export const adminApi = {
+  getAccounts: (params) => apiRequest(`/admin/accounts/${queryString(params)}`),
+  createAccount: (payload) =>
+    apiRequest("/admin/accounts/", { method: "POST", body: payload }),
+  updateAccount: (id, payload) =>
+    apiRequest(`/admin/accounts/${id}/`, { method: "PATCH", body: payload }),
+  deactivateAccount: (id) =>
+    apiRequest(`/admin/accounts/${id}/`, { method: "DELETE" }),
+};

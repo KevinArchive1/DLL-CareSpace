@@ -1,9 +1,10 @@
 .hero {
-  padding: 72px 0 84px;
+  position: relative;
+  padding: 76px 0 88px;
   background:
-    radial-gradient(circle at 85% 20%, rgba(143, 184, 163, 0.25), transparent 42%),
-    radial-gradient(circle at 10% 80%, rgba(47, 125, 139, 0.12), transparent 45%),
-    linear-gradient(180deg, var(--color-sky-soft), var(--color-bg));
+    radial-gradient(circle at 88% 14%, rgba(215, 176, 138, 0.22), transparent 40%),
+    radial-gradient(circle at 8% 82%, rgba(91, 126, 166, 0.14), transparent 44%),
+    linear-gradient(165deg, var(--color-blue-soft), var(--color-bg) 78%);
 }
 
 .heroGrid {
@@ -15,22 +16,22 @@
 
 .eyebrow {
   display: inline-block;
-  margin-bottom: 14px;
-  padding: 6px 14px;
+  margin-bottom: 16px;
+  padding: 7px 16px;
   border-radius: 999px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #d8e2ee;
   color: var(--color-primary-dark);
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .heroTitle {
-  font-size: clamp(2.1rem, 4.4vw, 3.3rem);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  font-size: clamp(2.1rem, 4.4vw, 3.35rem);
+  line-height: 1.14;
+  letter-spacing: -0.03em;
   margin-bottom: 18px;
 }
 
@@ -39,7 +40,7 @@
 }
 
 .heroText {
-  font-size: 1.08rem;
+  font-size: 1.06rem;
   color: var(--color-muted);
   max-width: 56ch;
   margin-bottom: 28px;
@@ -54,15 +55,15 @@
 .heroPanel {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 24px;
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
   padding: 28px;
 }
 
 .heroPanelTitle {
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   color: var(--color-muted);
   font-weight: 700;
   margin-bottom: 18px;
@@ -73,9 +74,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px;
+  padding: 18px;
   border-radius: var(--radius);
-  background: var(--color-sky-soft);
+  background: var(--color-blue-soft);
   margin-bottom: 12px;
 }
 
@@ -90,20 +91,21 @@
 }
 
 .balanceSub {
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   color: var(--color-muted);
 }
 
 .balanceIcon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
   background: var(--color-surface);
   display: grid;
   place-items: center;
   color: var(--color-primary);
   font-weight: 700;
   flex-shrink: 0;
+  box-shadow: var(--shadow-soft);
 }
 
 .heroPanelNote {
@@ -115,7 +117,7 @@
 }
 
 .section {
-  padding: 72px 0;
+  padding: 76px 0;
 }
 
 .sectionAlt {
@@ -128,13 +130,13 @@
 
 .sectionHead {
   max-width: 660px;
-  margin-bottom: 36px;
+  margin-bottom: 34px;
 }
 
 .sectionTitle {
   font-size: clamp(1.6rem, 3vw, 2.2rem);
   line-height: 1.2;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.025em;
   margin-bottom: 12px;
 }
 
@@ -146,7 +148,7 @@
 
 .cardGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 20px;
 }
 
@@ -157,15 +159,16 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   padding: 24px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-soft);
   text-decoration: none;
   color: inherit;
-  transition: transform 0.16s ease, border-color 0.16s ease;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .toolCard:hover {
   transform: translateY(-3px);
-  border-color: var(--color-sage);
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow);
 }
 
 .toolTop {
@@ -177,10 +180,10 @@
 }
 
 .toolInitial {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: var(--color-sage-soft);
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--color-accent-soft);
   color: var(--color-primary-dark);
   display: grid;
   place-items: center;
@@ -190,11 +193,11 @@
 
 .toolTag {
   font-size: 0.72rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-primary-dark);
-  background: var(--color-sky-soft);
+  background: var(--color-blue-soft);
   border-radius: 999px;
-  padding: 4px 10px;
+  padding: 5px 11px;
 }
 
 .toolName {
@@ -211,7 +214,7 @@
 
 .toolLink {
   font-size: 0.88rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-primary-dark);
 }
 
@@ -226,20 +229,23 @@
   grid-template-columns: 1.1fr 0.9fr;
   gap: 32px;
   align-items: center;
-  background: linear-gradient(135deg, var(--color-primary), #3d8e8a);
+  background:
+    radial-gradient(circle at 90% 15%, rgba(215, 176, 138, 0.28), transparent 45%),
+    linear-gradient(135deg, var(--color-primary-dark), var(--color-primary));
   color: #ffffff;
-  border-radius: 24px;
-  padding: 40px;
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-lg);
+  padding: 42px;
+  box-shadow: 0 18px 40px rgba(63, 100, 143, 0.22);
 }
 
 .supportBanner h2 {
-  font-size: clamp(1.5rem, 2.8vw, 2rem);
+  font-size: clamp(1.5rem, 2.8vw, 2.05rem);
+  letter-spacing: -0.02em;
   margin-bottom: 10px;
 }
 
 .supportBanner p {
-  color: rgba(255, 255, 255, 0.9);
+  color: rgba(255, 255, 255, 0.92);
   margin-bottom: 0;
 }
 
@@ -261,20 +267,21 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  padding: 22px;
+  padding: 24px;
+  box-shadow: var(--shadow-soft);
 }
 
 .stepNumber {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
   background: var(--color-primary);
   color: #ffffff;
   display: grid;
   place-items: center;
   font-weight: 700;
-  font-size: 0.9rem;
-  margin-bottom: 12px;
+  font-size: 0.92rem;
+  margin-bottom: 14px;
 }
 
 .stepTitle {
@@ -283,7 +290,7 @@
 }
 
 .stepText {
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   color: var(--color-muted);
   margin-bottom: 0;
 }
@@ -297,11 +304,12 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  padding: 26px 30px;
+  padding: 28px 32px;
+  box-shadow: var(--shadow-soft);
 }
 
 .reminderTitle {
-  font-size: 1.12rem;
+  font-size: 1.14rem;
   margin-bottom: 6px;
 }
 
@@ -324,13 +332,14 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   padding: 22px;
+  box-shadow: var(--shadow-soft);
 }
 
 .guidanceBadge {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--color-sage-soft);
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: var(--color-accent-soft);
   color: var(--color-primary-dark);
   display: grid;
   place-items: center;
@@ -369,11 +378,12 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   padding: 24px;
+  box-shadow: var(--shadow-soft);
 }
 
 .helpCardAlert {
   background: var(--color-cream-soft);
-  border-color: #ecd9bc;
+  border-color: #ecdcc8;
 }
 
 .helpTitle {
@@ -387,10 +397,28 @@
   margin-bottom: 0;
 }
 
-@media (max-width: 860px) {
-  .heroGrid,
+@media (max-width: 1024px) {
+  .hero {
+    padding: 56px 0 64px;
+  }
+
+  .heroGrid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .heroPanel {
+    max-width: 560px;
+  }
+
+  .section {
+    padding: 56px 0;
+  }
+
   .supportBanner {
     grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 34px;
   }
 
   .bannerActions {
@@ -403,24 +431,69 @@
   }
 }
 
-@media (max-width: 600px) {
-  .hero {
-    padding: 44px 0 56px;
-  }
-
-  .section {
-    padding: 52px 0;
+@media (max-width: 760px) {
+  .cardGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .guidanceGrid {
     grid-template-columns: 1fr;
   }
+}
+
+@media (max-width: 600px) {
+  .hero {
+    padding: 40px 0 52px;
+  }
+
+  .heroTitle {
+    font-size: clamp(1.95rem, 8vw, 2.4rem);
+  }
+
+  .heroText {
+    font-size: 0.98rem;
+    margin-bottom: 22px;
+  }
+
+  .heroActions,
+  .bannerActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .heroActions a,
+  .heroActions button,
+  .bannerActions button,
+  .sectionActions button,
+  .reminderBox button {
+    width: 100%;
+  }
+
+  .heroPanel,
+  .supportBanner,
+  .stepCard,
+  .reminderBox,
+  .toolCard,
+  .guidanceCard,
+  .helpCard {
+    padding: 20px;
+  }
+
+  .cardGrid {
+    grid-template-columns: 1fr;
+  }
 
   .supportBanner {
-    padding: 28px 22px;
+    border-radius: var(--radius);
   }
 
   .reminderBox {
-    padding: 22px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .balanceCallout {
+    padding: 18px 20px;
+    font-size: 0.94rem;
   }
 }

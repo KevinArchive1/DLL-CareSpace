@@ -79,6 +79,27 @@ class ChangePasswordView(APIView):
         return Response({"detail": "Password changed."})
 
 
+class ConsultantListView(APIView):
+    """Active consultants available for booking."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        consultants = User.objects.filter(
+            role=User.Role.CONSULTANT, is_active=True
+        ).order_by("display_name", "username")
+        return Response(
+            [
+                {
+                    "id": user.pk,
+                    "username": user.username,
+                    "display_name": user.display_name or user.username,
+                }
+                for user in consultants
+            ]
+        )
+
+
 class AdminAccountListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsAdmin]
     serializer_class = AdminAccountSerializer

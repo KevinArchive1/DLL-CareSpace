@@ -1,5 +1,8 @@
+import { Link } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import styles from "./Layout.module.css";
 import ui from "../styles/ui.module.css";
+import MobileMenu from "./MobileMenu";
 
 const NAV_LINKS = [
   { label: "Home", href: "#home" },
@@ -9,18 +12,17 @@ const NAV_LINKS = [
   { label: "About", href: "#about" },
 ];
 
-export default function Layout({ children, onSignIn, notice, onDismissNotice }) {
+export default function Layout({ children }) {
+  const { user } = useAuth();
+
   return (
     <div className={styles.site}>
       <header className={styles.header}>
         <div className={`${ui.container} ${styles.headerInner}`}>
-          <a className={styles.brand} href="#home">
+          <Link className={styles.brand} to="/">
             <span className={styles.brandMark} aria-hidden="true">DC</span>
-            <span>
-              <span className={styles.brandName}>DLL CareSpace</span>
-              <span className={styles.brandTagline}>AI + You, A Healthier, Happier You</span>
-            </span>
-          </a>
+            <span className={styles.brandName}>DLL carespace</span>
+          </Link>
 
           <nav className={styles.nav} aria-label="Main navigation">
             {NAV_LINKS.map((link) => (
@@ -30,37 +32,35 @@ export default function Layout({ children, onSignIn, notice, onDismissNotice }) 
             ))}
           </nav>
 
-          <button
-            type="button"
-            className={`${ui.btn} ${ui.btnPrimary} ${styles.navAction}`}
-            onClick={onSignIn}
-          >
-            Sign In
-          </button>
-        </div>
-      </header>
-
-      {notice && (
-        <div role="status" className={styles.noticeBar}>
-          <div className={`${ui.container} ${styles.noticeInner}`}>
-            <span>{notice}</span>
-            <button
-              type="button"
-              className={styles.noticeDismiss}
-              onClick={onDismissNotice}
-              aria-label="Dismiss notice"
+          <div className={styles.headerActions}>
+            <Link
+              className={`${ui.btn} ${ui.btnPrimary} ${styles.navAction}`}
+              to={user ? "/dashboard" : "/login"}
             >
-              ×
-            </button>
+              {user ? "Go to Dashboard" : "Sign In"}
+            </Link>
+
+            <MobileMenu
+              label="Explore DLL carespace"
+              links={NAV_LINKS}
+              footer={
+                <Link
+                  className={`${ui.btn} ${ui.btnPrimary}`}
+                  to={user ? "/dashboard" : "/login"}
+                >
+                  {user ? "Go to Dashboard" : "Sign In"}
+                </Link>
+              }
+            />
           </div>
         </div>
-      )}
+      </header>
 
       <main className={styles.main}>{children}</main>
 
       <footer className={styles.footer} id="about">
         <div className={`${ui.container} ${styles.footerInner}`}>
-          <p>© {new Date().getFullYear()} DLL CareSpace. AI can support reflection, not replace human care.</p>
+          <p>© {new Date().getFullYear()} DLL carespace. AI can support reflection, not replace human care.</p>
           <p>Built for student wellbeing and consultant support.</p>
         </div>
       </footer>
