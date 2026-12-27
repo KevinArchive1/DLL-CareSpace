@@ -1,8 +1,10 @@
 import { useEffect, useId, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
+import Icon from "./Icon";
 import styles from "./MobileMenu.module.css";
 
-export default function MobileMenu({ links, footer, label = "Menu" }) {
+export default function MobileMenu({ links, supportLinks, footer, label = "Menu" }) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const close = () => setOpen(false);
@@ -25,6 +27,21 @@ export default function MobileMenu({ links, footer, label = "Menu" }) {
     };
   }, [open]);
 
+  const renderLink = (link) =>
+    link.to ? (
+      <Link key={link.label} to={link.to} className={styles.drawerLink} onClick={close}>
+        {link.icon && <Icon name={link.icon} size={19} className={styles.linkIcon} />}
+        <span className={styles.linkLabel}>{link.label}</span>
+        <Icon name="arrow-right" size={15} className={styles.linkArrow} />
+      </Link>
+    ) : (
+      <a key={link.label} href={link.href} className={styles.drawerLink} onClick={close}>
+        {link.icon && <Icon name={link.icon} size={19} className={styles.linkIcon} />}
+        <span className={styles.linkLabel}>{link.label}</span>
+        <Icon name="arrow-right" size={15} className={styles.linkArrow} />
+      </a>
+    );
+
   return (
     <div className={styles.wrap}>
       <button
@@ -40,54 +57,51 @@ export default function MobileMenu({ links, footer, label = "Menu" }) {
         <span className={styles.bar} />
       </button>
 
-      {open && (
-        <>
+      {open &&
+        createPortal(
+          <>
           <div className={styles.backdrop} onClick={close} aria-hidden="true" />
-          <nav
-            id={menuId}
-            className={styles.drawer}
-            aria-label={label}
-          >
+          <nav id={menuId} className={styles.drawer} aria-label={label}>
             <div className={styles.drawerHead}>
-              <span className={styles.drawerTitle}>{label}</span>
+              <div className={styles.brand}>
+                <img
+                  className={styles.brandMark}
+                  src="/assets/images/brand-logo.png"
+                  alt=""
+                  width="40"
+                  height="40"
+                />
+                <div>
+                  <span className={styles.brandName}>DLL carespace</span>
+                  <span className={styles.brandNote}>{label}</span>
+                </div>
+              </div>
               <button
                 type="button"
                 className={styles.closeButton}
                 onClick={close}
                 aria-label="Close menu"
               >
-                ×
+                <Icon name="close" size={17} />
               </button>
             </div>
 
-            <div className={styles.drawerLinks}>
-              {links.map((link) =>
-                link.to ? (
-                  <Link
-                    key={link.label}
-                    to={link.to}
-                    className={styles.drawerLink}
-                    onClick={close}
-                  >
-                    {link.label}
-                  </Link>
-                ) : (
-                  <a
-                    key={link.label}
-                    href={link.href}
-                    className={styles.drawerLink}
-                    onClick={close}
-                  >
-                    {link.label}
-                  </a>
-                )
-              )}
-            </div>
+            <div className={styles.drawerLinks}>{links.map(renderLink)}</div>
+
+            {supportLinks?.length > 0 && (
+              <div className={styles.group}>
+                <span className={styles.groupTitle}>Support</span>
+                <div className={styles.drawerLinks}>
+                  {supportLinks.map(renderLink)}
+                </div>
+              </div>
+            )}
 
             {footer && <div className={styles.drawerFooter}>{footer}</div>}
           </nav>
-        </>
-      )}
+          </>,
+          document.body,
+        )}
     </div>
   );
 }

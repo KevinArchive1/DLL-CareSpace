@@ -1,6 +1,9 @@
+import { useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import DashboardLayout from "./components/DashboardLayout";
 import Layout from "./components/Layout";
+import PenguinCursor from "./components/PenguinCursor";
+import PenguinTap from "./components/PenguinTap";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import LoginPage from "./pages/auth/LoginPage";
@@ -31,9 +34,29 @@ function DashboardRouter() {
   return <StudentDashboard />;
 }
 
+const PENGUIN_KEY = "dll-penguin-cursor";
+
+/* The penguin is on by default, until the visitor turns it off. */
+function readPenguinChoice() {
+  try {
+    return window.localStorage.getItem(PENGUIN_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
 function PublicSite() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [penguinOn, setPenguinOn] = useState(readPenguinChoice);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PENGUIN_KEY, penguinOn ? "on" : "off");
+    } catch {
+      /* Private mode or a full store: the choice just will not be kept. */
+    }
+  }, [penguinOn]);
 
   const openBooking = () => {
     if (!user) {
@@ -46,9 +69,13 @@ function PublicSite() {
   };
 
   return (
-    <Layout>
-      <HomePage onOpenBooking={openBooking} />
-    </Layout>
+    <>
+      <PenguinCursor enabled={penguinOn} />
+      <PenguinTap enabled={penguinOn} />
+      <Layout penguinOn={penguinOn} onTogglePenguin={() => setPenguinOn((prev) => !prev)}>
+        <HomePage onOpenBooking={openBooking} />
+      </Layout>
+    </>
   );
 }
 

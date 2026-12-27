@@ -1,0 +1,104 @@
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 10px 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.toggle:hover {
+  border-color: var(--color-primary);
+  color: var(--color-ink);
+}
+
+.on {
+  color: var(--color-primary-dark);
+  background: var(--color-blue-soft);
+  border-color: #cfddea;
+}
+
+.penguin {
+  width: 20px;
+  height: 20px;
+  fill: var(--color-ink);
+  flex-shrink: 0;
+}
+
+.on .penguin {
+  fill: var(--color-primary-dark);
+}
+
+.belly {
+  fill: #ffffff;
+}
+
+.eye {
+  fill: var(--color-ink);
+}
+
+.on .eye {
+  fill: var(--color-primary-dark);
+}
+
+.beak {
+  fill: #dd8443;
+}
+
+.track {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: #d9d3ca;
+  flex-shrink: 0;
+  transition: background-color 0.18s ease;
+}
+
+.on .track {
+  background: var(--color-primary);
+}
+
+.knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(47, 54, 82, 0.28);
+  transition: transform 0.18s ease;
+}
+
+.on .knob {
+  transform: translateX(12px);
+}
+
+@media (max-width: 620px) {
+  .label {
+    display: none;
+  }
+
+  .toggle {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle,
+  .track,
+  .knob {
+    transition: none;
+  }
+}

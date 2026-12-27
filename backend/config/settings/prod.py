@@ -30,7 +30,7 @@ if SECRET_KEY.startswith("django-insecure-") or len(SECRET_KEY) < 32:
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {
-        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
     },
 }
 MIDDLEWARE.insert(

@@ -4,24 +4,28 @@ export const aiTools = [
     description: "Express your thoughts, journal, and get support.",
     url: "https://chatgpt.com/",
     tag: "Reflection",
+    logo: "/assets/images/tool-chatgpt.png",
   },
   {
     name: "Wysa",
     description: "A friendly AI companion for your mental health.",
     url: "https://www.wysa.io/",
     tag: "Companion",
+    logo: "/assets/images/tool-wysa.png",
   },
   {
     name: "Youper",
     description: "Track your mood and build healthier habits.",
     url: "https://www.youper.ai/",
     tag: "Mood tracking",
+    logo: "/assets/images/tool-youper.png",
   },
   {
     name: "Claude",
     description: "Reflect, explore, and find clarity.",
     url: "https://claude.ai/",
     tag: "Clarity",
+    logo: "/assets/images/tool-claude.png",
   },
 ];
 
