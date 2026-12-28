@@ -1,0 +1,11 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # These values are public by design: Vite inlines every VITE_* variable into the
+  # browser bundle. They are flagged as secret in Netlify, so exempt them by name.
+  # Secrets scanning stays on for everything else. Never put real secrets in VITE_*.
+  SECRETS_SCAN_OMIT_KEYS = "VITE_API_BASE_URL,VITE_CAMPUS_UTC_OFFSET,VITE_DISPLAY_TIMEZONE"
