@@ -1,8 +1,11 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { NotificationsProvider } from "../context/NotificationsContext";
 import ui from "../styles/ui.module.css";
 import styles from "./DashboardLayout.module.css";
 import MobileMenu from "./MobileMenu";
+import NotificationBell from "./NotificationBell";
+import UserMenu from "./UserMenu";
 
 export default function DashboardLayout({ children }) {
   const { user, logout } = useAuth();
@@ -20,11 +23,18 @@ export default function DashboardLayout({ children }) {
   ];
 
   return (
-    <div className={styles.site}>
+    <NotificationsProvider>
+      <div className={styles.site}>
       <header className={styles.header}>
         <div className={`${ui.container} ${styles.headerInner}`}>
           <Link className={styles.brand} to="/dashboard">
-            <span className={styles.brandMark} aria-hidden="true">DC</span>
+            <img
+              className={styles.brandMark}
+              src="/assets/images/brand-logo.png"
+              alt=""
+              width="44"
+              height="44"
+            />
             <span>
               <span className={styles.brandName}>DLL carespace</span>
               <span className={styles.brandTagline}>Consultation Portal</span>
@@ -39,17 +49,9 @@ export default function DashboardLayout({ children }) {
             ))}
           </nav>
 
-          <div className={styles.userArea}>
-            <span className={styles.roleChip}>{user?.role}</span>
-            <span className={styles.userName}>{user?.display_name || user?.username}</span>
-            <button
-              type="button"
-              className={`${ui.btn} ${ui.btnSecondary} ${styles.signOut}`}
-              onClick={handleSignOut}
-            >
-              Sign Out
-            </button>
-          </div>
+          <div className={styles.controls}>
+            <NotificationBell />
+            <UserMenu user={user} onSignOut={handleSignOut} />
 
           <MobileMenu
             label="Portal Menu"
@@ -70,6 +72,7 @@ export default function DashboardLayout({ children }) {
               </div>
             }
           />
+          </div>
         </div>
       </header>
 
@@ -80,6 +83,7 @@ export default function DashboardLayout({ children }) {
           <p>© {new Date().getFullYear()} DLL carespace</p>
         </div>
       </footer>
-    </div>
+      </div>
+    </NotificationsProvider>
   );
 }

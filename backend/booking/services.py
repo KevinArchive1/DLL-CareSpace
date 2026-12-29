@@ -5,7 +5,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
-from .models import Appointment, Notification, Unavailability
+from .models import Appointment, BookingWindow, Notification, Unavailability
 
 User = get_user_model()
 
@@ -32,6 +32,13 @@ def _falls_in_unavailability(local_dt, unavailability):
     return unavailability.start_time <= local_time < unavailability.end_time
 
 
+def clock_label(value):
+    """Return a time as 12-hour text, for example 1:30 PM."""
+    hour12 = value.hour % 12 or 12
+    suffix = "AM" if value.hour < 12 else "PM"
+    return f"{hour12}:{value.minute:02d} {suffix}"
+
+
 def validate_visit_at(consultant, visit_at):
     if consultant.role != User.Role.CONSULTANT or not consultant.is_active:
         raise ValidationError({"consultant_id": "Select an active consultant."})
@@ -43,6 +50,30 @@ def validate_visit_at(consultant, visit_at):
             {"visit_at": f"Bookings can only be made up to {window_days} days ahead."}
         )
     local_dt = _local_dt(visit_at)
+    window = BookingWindow.load()
+    local_time = local_dt.time().replace(microsecond=0)
+    if not (window.open_time <= local_time <= window.close_time):
+        raise ValidationError(
+            {
+                "visit_at": (
+                    f"Choose a time from {clock_label(window.open_time)} "
+                    f"to {clock_label(window.close_time)}."
+                )
+            }
+        )
+    if (
+        window.break_start is not None
+        and window.break_end is not None
+        and window.break_start <= local_time < window.break_end
+    ):
+        raise ValidationError(
+            {
+                "visit_at": (
+                    "The office is on a lunch break from "
+                    f"{clock_label(window.break_start)} to {clock_label(window.break_end)}."
+                )
+            }
+        )
     if Unavailability.objects.filter(consultant=consultant, date=local_dt.date()).filter(
         unavailability_time_overlap_q(local_dt.time())
     ).exists():
@@ -76,13 +107,57 @@ def create_appointment(student, consultant_id, visit_at, topic=""):
         topic=topic.strip(),
         status=Appointment.Status.PENDING,
     )
+    when = _local_dt(visit_at).strftime("%b %d, %Y %I:%M %p")
     notify(
         consultant,
         Notification.Kind.BOOKING_REQUEST,
         appointment,
-        f"New appointment request from {student} for {_local_dt(visit_at).strftime('%b %d, %Y %I:%M %p')}.",
+        f"New appointment request from {student} for {when}.",
     )
+    for admin in User.objects.filter(role=User.Role.ADMIN, is_active=True):
+        notify(
+            admin,
+            Notification.Kind.BOOKING_REQUEST,
+            appointment,
+            f"New appointment request from {student} for {when}.",
+        )
     return appointment
+
+
+def notify_new_message(appointment, sender, body):
+    """Tell the other chat participant about a new message.
+
+    Only one unread message alert is kept per appointment, so a fast back and
+    forth does not flood the inbox.
+    """
+    recipient = (
+        appointment.student
+        if sender.pk == appointment.consultant_id
+        else appointment.consultant
+    )
+    if Notification.objects.filter(
+        recipient=recipient,
+        appointment=appointment,
+        kind=Notification.Kind.NEW_MESSAGE,
+        is_read=False,
+    ).exists():
+        return None
+    preview = body if len(body) <= 80 else f"{body[:77]}..."
+    name = sender.display_name or sender.username
+    return notify(
+        recipient,
+        Notification.Kind.NEW_MESSAGE,
+        appointment,
+        f"New message from {name}: {preview}",
+    )
+
+
+def notify_new_account(user):
+    """Tell the active admins that a new student account was created."""
+    name = user.display_name or user.username
+    message = f"New student account: {name} ({user.username})."
+    for admin in User.objects.filter(role=User.Role.ADMIN, is_active=True):
+        notify(admin, Notification.Kind.ACCOUNT_CREATED, None, message)
 
 
 def _require_actor(appointment, user, roles, owner_field):
@@ -109,17 +184,29 @@ def confirm_appointment(appointment, actor):
 
 
 @transaction.atomic
-def reject_appointment(appointment, actor):
+def reject_appointment(appointment, actor, reason="", note=""):
+    """Decline a pending request and tell the student why."""
     _require_actor(appointment, actor, (User.Role.CONSULTANT,), "consultant")
     if appointment.status != Appointment.Status.PENDING:
         raise ValidationError("Only pending requests can be rejected.")
+    reason = (reason or "").strip()
+    note = (note or "").strip()
     appointment.status = Appointment.Status.CANCELLED
-    appointment.save(update_fields=["status", "updated_at"])
+    appointment.decline_reason = reason[:120]
+    appointment.decline_note = note[:500]
+    appointment.save(
+        update_fields=["status", "decline_reason", "decline_note", "updated_at"]
+    )
+    parts = ["Your appointment request was declined by the consultant."]
+    if reason:
+        parts.append(f"Reason: {reason}.")
+    if note:
+        parts.append(f"Message from the consultant: {note}")
     notify(
         appointment.student,
         Notification.Kind.BOOKING_REJECTED,
         appointment,
-        "Your appointment request was declined by the consultant.",
+        " ".join(parts),
     )
     return appointment
 
@@ -147,11 +234,19 @@ def cancel_appointment(appointment, actor):
 
 @transaction.atomic
 def complete_appointment(appointment, actor):
+    """Mark a confirmed visit as done and tell the student."""
     _require_actor(appointment, actor, (User.Role.CONSULTANT,), "consultant")
     if appointment.status != Appointment.Status.CONFIRMED:
         raise ValidationError("Only confirmed appointments can be completed.")
     appointment.status = Appointment.Status.COMPLETED
     appointment.save(update_fields=["status", "updated_at"])
+    when = _local_dt(appointment.visit_at).strftime("%b %d, %Y %I:%M %p")
+    notify(
+        appointment.student,
+        Notification.Kind.BOOKING_COMPLETED,
+        appointment,
+        f"Your visit on {when} was marked as completed by the consultant.",
+    )
     return appointment
 
 

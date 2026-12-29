@@ -10,15 +10,34 @@ export default function AppointmentCard({ appointment, role, onAction, busy }) {
   const chatAvailable = status !== "pending";
 
   return (
-    <article className={styles.card}>
+    <article className={`${styles.card} ${styles[status] || ""}`}>
       <div className={styles.top}>
         <span className={styles.who}>
-          {isStudent ? "Consultant" : "Student"}: {otherName}
+          <span className={styles.whoLabel}>{isStudent ? "Consultant" : "Student"}</span>
+          {otherName}
         </span>
         <span className={statusBadgeClass(status)}>{STATUS_LABELS[status] || status}</span>
       </div>
-      <p className={styles.meta}>Visit time: {formatDateTime(appointment.visit_at)}</p>
-      {appointment.topic && <p className={styles.topic}>Topic: {appointment.topic}</p>}
+
+      <dl className={styles.facts}>
+        <div className={styles.fact}>
+          <dt>Visit time</dt>
+          <dd>{formatDateTime(appointment.visit_at)}</dd>
+        </div>
+        {appointment.topic && (
+          <div className={styles.fact}>
+            <dt>Topic</dt>
+            <dd>{appointment.topic}</dd>
+          </div>
+        )}
+      </dl>
+
+      {status === "cancelled" && appointment.decline_reason && (
+        <p className={styles.declineNote}>
+          <strong>Declined: {appointment.decline_reason}</strong>
+          {appointment.decline_note ? ` — ${appointment.decline_note}` : ""}
+        </p>
+      )}
 
       <div className={styles.actions}>
         {isStudent && (status === "pending" || status === "confirmed") && (

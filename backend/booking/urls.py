@@ -4,7 +4,9 @@ from .views import (
     AppointmentActionView,
     AppointmentListCreateView,
     AvailabilityView,
+    BookingWindowView,
     NotificationListView,
+    NotificationReadAllView,
     NotificationReadView,
     UnavailabilityDetailView,
     UnavailabilityListCreateView,
@@ -13,7 +15,13 @@ from .views import (
 urlpatterns = [
     path("appointments/", AppointmentListCreateView.as_view(), name="appointments"),
     path("appointments/availability/", AvailabilityView.as_view(), name="availability"),
+    path("appointments/booking-window/", BookingWindowView.as_view(), name="booking-window"),
     path("appointments/notifications/", NotificationListView.as_view(), name="notifications"),
+    path(
+        "appointments/notifications/read-all/",
+        NotificationReadAllView.as_view(),
+        name="notifications-read-all",
+    ),
     path(
         "appointments/notifications/<int:pk>/read/",
         NotificationReadView.as_view(),

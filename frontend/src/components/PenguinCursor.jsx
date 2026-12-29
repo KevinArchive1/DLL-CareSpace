@@ -14,6 +14,18 @@ const FOLLOW_DELAY = 200;
 /* Small things the penguin does now and then when nothing happens. */
 const WHIMS = ["look", "stretch", "peck", "bounce"];
 
+/* Fun poses for the picture in the hero. Each visit takes the next one. */
+const HERO_POSES = ["behind", "big", "side", "dance", "sleep"];
+
+/* The picture poses use their own size. */
+const HERO_SCALE = {
+  behind: 1.05,
+  big: 1.9,
+  side: 1,
+  dance: 1.05,
+  sleep: 0.95,
+};
+
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
 /* A short hash of the element text, so each element keeps its own pose. */
@@ -65,6 +77,7 @@ function placePose(pose, r, scale) {
   let tilt = 0;
   let flip = false;
   let mood = "calm";
+  let clip = "none";
 
   switch (pose) {
     case "sit":
@@ -111,6 +124,36 @@ function placePose(pose, r, scale) {
       tilt = 12;
       mood = "happy";
       break;
+    /* Half of the body slips behind the picture and the edge covers it. */
+    case "behind": {
+      x = r.left + 4 * scale;
+      y = r.top + r.height * 0.66;
+      const halfW = 17 * scale;
+      const overlap = Math.max(
+        0,
+        Math.min(x + halfW, r.right) - Math.max(x - halfW, r.left),
+      );
+      clip = overlap > 1 ? `inset(0px ${(overlap / scale).toFixed(1)}px 0px 0px)` : "none";
+      break;
+    }
+    /* Stand in the middle of the picture and grow tall. */
+    case "big":
+      x = r.left + r.width * 0.5;
+      y = r.top + r.height * 0.58;
+      mood = "happy";
+      break;
+    /* Step out to the right side of the picture. */
+    case "side":
+      x = r.right + 18 * scale;
+      y = r.bottom - 14 * scale;
+      flip = true;
+      break;
+    /* Dance on the picture. */
+    case "dance":
+      x = r.left + r.width * 0.34;
+      y = r.top + r.height * 0.44;
+      mood = "happy";
+      break;
     default: /* pop */
       x = r.left + r.width * 0.62;
       y = r.top - 20 * scale;
@@ -123,6 +166,7 @@ function placePose(pose, r, scale) {
     tilt,
     flip,
     mood,
+    clip,
   };
 }
 
@@ -137,6 +181,10 @@ const POSE_CLASS = {
   sleep: styles.poseSleep,
   dangle: styles.poseDangle,
   pop: styles.posePop,
+  behind: styles.poseBehind,
+  big: styles.poseBig,
+  side: styles.poseSide,
+  dance: styles.poseDance,
 };
 
 const MOOD_CLASS = {
@@ -219,6 +267,7 @@ export default function PenguinCursor({ enabled = true }) {
     let whimTimer = 0;
     let lastMove = performance.now();
     let wakeAt = 0;
+    let heroTurn = 0;
 
     const setModeOnce = (next) => {
       if (next === modeNow) return;
@@ -343,19 +392,28 @@ export default function PenguinCursor({ enabled = true }) {
         }
         if (rect && rect.width > 8 && rect.height > 8) {
           attached = true;
-          const scale = clamp(
-            0.72,
-            1.05,
-            0.86 + Math.min(rect.width, 320) / 1400 + (rect.height > 60 ? 0.04 : 0),
-          );
           if (!poseFor || poseFor.el !== hoverEl) {
-            poseFor = { el: hoverEl, pose: choosePose(hoverEl, rect) };
+            /* The hero picture gives the penguin one fun pose after another. */
+            if (hoverEl.closest("[data-penguin-picture]")) {
+              poseFor = { el: hoverEl, pose: HERO_POSES[heroTurn % HERO_POSES.length] };
+              heroTurn += 1;
+            } else {
+              poseFor = { el: hoverEl, pose: choosePose(hoverEl, rect) };
+            }
             setPoseOnce(poseFor.pose);
           }
+          const scale =
+            HERO_SCALE[poseFor.pose] ??
+            clamp(
+              0.72,
+              1.05,
+              0.86 + Math.min(rect.width, 320) / 1400 + (rect.height > 60 ? 0.04 : 0),
+            );
           const spot = placePose(poseFor.pose, rect, scale);
           goal = spot;
           node.style.setProperty("--scale", scale.toFixed(3));
           node.style.setProperty("--tilt", spot.tilt.toFixed(1));
+          node.style.setProperty("--clip", spot.clip || "none");
           setFlipOnce(spot.flip);
           setMoodOnce(spot.mood);
           setBusyOnce(
@@ -372,6 +430,7 @@ export default function PenguinCursor({ enabled = true }) {
         setMoodOnce("calm");
         node.style.setProperty("--scale", "1");
         node.style.setProperty("--tilt", "0");
+        node.style.setProperty("--clip", "none");
 
         /* Wait out the pause, then walk to the pointer again. */
         waiting = now < wakeAt;
@@ -404,7 +463,6 @@ export default function PenguinCursor({ enabled = true }) {
       point.x += (goal.x - point.x) * k;
       point.y += (goal.y - point.y) * k;
       node.style.transform = `translate3d(${point.x}px, ${point.y}px, 0)`;
-      arrow.style.transform = `translate3d(${point.x}px, ${point.y}px, 0)`;
       arrow.style.transform = `translate3d(${target.x}px, ${target.y}px, 0)`;
 
       const dozing = !hovering && now - lastMove > SLEEP_AFTER;

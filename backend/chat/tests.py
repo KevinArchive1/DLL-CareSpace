@@ -4,7 +4,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from booking.models import Appointment
+from booking.models import Notification
 from booking.services import (
     cancel_appointment,
     complete_appointment,
@@ -132,6 +132,39 @@ class ChatTests(APITestCase):
             Message.objects.filter(appointment=self.appointment, read_at__isnull=True).count(),
             1,
         )
+
+    def test_new_message_notifies_other_participant_until_read(self):
+        confirm_appointment(self.appointment, self.consultant)
+        def alerts():
+            return Notification.objects.filter(
+                recipient=self.consultant, kind=Notification.Kind.NEW_MESSAGE
+            )
+
+        self.client.force_authenticate(user=self.student)
+        self.client.post(self.url, {"body": "First question"}, format="json")
+        self.client.post(self.url, {"body": "Second question"}, format="json")
+        self.assertEqual(alerts().count(), 1)
+        self.assertIn("First question", alerts().first().message)
+        self.assertEqual(
+            Notification.objects.filter(
+                recipient=self.student, kind=Notification.Kind.NEW_MESSAGE
+            ).count(),
+            0,
+        )
+
+        first_alert = alerts().first()
+        first_alert.is_read = True
+        first_alert.save(update_fields=["is_read"])
+        self.client.post(self.url, {"body": "Third question"}, format="json")
+        self.assertEqual(alerts().count(), 2)
+
+        self.client.force_authenticate(user=self.consultant)
+        self.client.post(self.url, {"body": "Reply"}, format="json")
+        reply_alert = Notification.objects.get(
+            recipient=self.student, kind=Notification.Kind.NEW_MESSAGE
+        )
+        self.assertIn("Reply", reply_alert.message)
+        self.assertEqual(reply_alert.appointment_id, self.appointment.pk)
 
     def test_empty_and_oversized_messages_rejected(self):
         confirm_appointment(self.appointment, self.consultant)

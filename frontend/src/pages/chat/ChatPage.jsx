@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { bookingApi, chatApi } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
+import useLiveData from "../../hooks/useLiveData";
 import ui from "../../styles/ui.module.css";
 import { formatDateTime, formatShortTime, statusBadgeClass, STATUS_LABELS } from "../../utils/format";
 import dashboard from "../dashboard/Dashboard.module.css";
 import styles from "./Chat.module.css";
 
-const POLL_MS = 5000;
+const POLL_MS = 3000;
 
 export default function ChatPage() {
   const { id } = useParams();
@@ -18,8 +19,9 @@ export default function ChatPage() {
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const bottomRef = useRef(null);
+  const inputRef = useRef(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
     try {
       const [appointments, history] = await Promise.all([
         bookingApi.getAppointments(),
@@ -28,21 +30,17 @@ export default function ChatPage() {
       const found = appointments.find((item) => String(item.id) === String(id));
       setAppointment(found || null);
       setMessages(history);
-      setError("");
+      if (!silent) setError("");
       const incoming = history.some(
         (message) => message.sender !== user?.id && message.read_at === null
       );
       if (incoming) await chatApi.markRead(id);
     } catch (err) {
-      setError(err.message || "Unable to open this conversation.");
+      if (!silent) setError(err.message || "Unable to open this conversation.");
     }
   }, [id, user?.id]);
 
-  useEffect(() => {
-    load();
-    const timer = setInterval(load, POLL_MS);
-    return () => clearInterval(timer);
-  }, [load]);
+  useLiveData(load, POLL_MS);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -68,6 +66,25 @@ export default function ChatPage() {
 
   const otherName =
     appointment && (user?.role === "student" ? appointment.consultant_name : appointment.student_name);
+
+  // Ready-made replies for the consultant. A click fills the box; it does not send.
+  const suggestions = useMemo(() => {
+    if (!appointment || user?.role !== "consultant") return [];
+    const firstName = appointment.student_name.split(" ")[0];
+    const when = formatDateTime(appointment.visit_at);
+    const topic = appointment.topic ? ` about ${appointment.topic}` : "";
+    return [
+      `Hi ${firstName}. I am ready for our visit on ${when}${topic}.`,
+      `What is your main question for our visit?`,
+      `Please bring your notes and your latest draft.`,
+      `Hello ${firstName}. I need to move our visit. I will send you a new time.`,
+    ];
+  }, [appointment, user?.role]);
+
+  const useSuggestion = (text) => {
+    setBody(text);
+    inputRef.current?.focus();
+  };
 
   return (
     <div>
@@ -128,8 +145,28 @@ export default function ChatPage() {
             </div>
 
             {canSend ? (
+              <>
+              {suggestions.length > 0 && (
+                <div className={styles.suggestions}>
+                  <span className={styles.suggestionsLabel}>Suggested messages</span>
+                  <div className={styles.suggestionList}>
+                    {suggestions.map((text) => (
+                      <button
+                        key={text}
+                        type="button"
+                        className={styles.suggestionChip}
+                        onClick={() => useSuggestion(text)}
+                        disabled={sending}
+                      >
+                        {text}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <form className={styles.composer} onSubmit={handleSend}>
                 <input
+                  ref={inputRef}
                   className={ui.input}
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
@@ -146,6 +183,7 @@ export default function ChatPage() {
                   {sending ? "Sending..." : "Send"}
                 </button>
               </form>
+              </>
             ) : (
               <div className={styles.lockedBar}>
                 {appointment.status === "pending"

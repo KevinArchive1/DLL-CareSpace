@@ -4,9 +4,20 @@
   gap: 22px;
 }
 
+.filterRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .filterSelect {
   width: auto;
   min-width: 170px;
+}
+
+.searchInput {
+  width: auto;
+  min-width: 240px;
 }
 
 .inlineForm {
@@ -19,6 +30,14 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-bg);
+}
+
+.formTitle {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-ink);
 }
 
 .formActions {
@@ -38,9 +57,179 @@
   text-transform: capitalize;
 }
 
+.roleStudent {
+  background: var(--color-blue-soft);
+  color: var(--color-primary-dark);
+}
+
+.roleConsultant {
+  background: var(--color-cream);
+  color: #7a5a2f;
+}
+
+.roleAdmin {
+  background: #eae6f7;
+  color: #51418a;
+}
+
+.activeTag {
+  background: #e6f1ea;
+  color: #40694d;
+}
+
 .inactiveTag {
   background: #f8e8e8;
   color: #9a4040;
+}
+
+.dash {
+  color: var(--color-muted);
+}
+
+/* A reset link cannot arrive without an email on the account. */
+.rowNoEmail {
+  background: #fdf6f6;
+}
+
+.emailMissing {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f8e8e8;
+  color: #9a4040;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hoursSummary {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #d7e3ef;
+  border-radius: var(--radius-sm);
+  background: var(--color-blue-soft);
+  color: var(--color-primary-dark);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.hoursSummary svg,
+.hoursSummary span {
+  min-width: 0;
+}
+
+.hoursForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hoursRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.breakBox {
+  padding: 14px;
+  border: 1px dashed #d9d2c6;
+  border-radius: var(--radius-sm);
+  background: var(--color-cream-soft);
+}
+
+.breakToggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.breakToggle input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.breakBox .hoursRow {
+  margin-top: 12px;
+}
+
+.hoursActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.waiting {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.76rem;
+  color: var(--color-muted);
+}
+
+.waitingLate {
+  color: #9a4040;
+  font-weight: 700;
+}
+
+.activityList {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.activityItem {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+.activityHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.activityAction {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.activityTarget {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-blue-soft);
+  color: var(--color-primary-dark);
+  overflow-wrap: anywhere;
+}
+
+.activityDetail {
+  font-size: 0.86rem;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.activityMeta {
+  font-size: 0.78rem;
+  color: var(--color-muted);
 }
 
 .sectionHeadRow {
@@ -64,8 +253,18 @@
     align-items: stretch;
   }
 
-  .filterSelect {
+  .hoursActions button {
     width: 100%;
+  }
+
+  .filterRow {
+    width: 100%;
+  }
+
+  .filterSelect,
+  .searchInput {
+    width: 100%;
+    min-width: 0;
   }
 
   .inlineForm {

@@ -7,12 +7,15 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.permissions import IsConsultant, IsStudent
+from accounts.models import AdminActivity
+from accounts.permissions import IsAdmin, IsConsultant, IsStudent
 
-from .models import Appointment, Notification, Unavailability
+from .models import Appointment, BookingWindow, Notification, Unavailability
 from .serializers import (
     AppointmentCreateSerializer,
     AppointmentSerializer,
+    BookingWindowSerializer,
+    DeclineSerializer,
     NotificationSerializer,
     UnavailabilitySerializer,
 )
@@ -74,8 +77,14 @@ class AppointmentActionView(APIView):
             "cancel": cancel_appointment,
             "complete": complete_appointment,
         }
-        handler = handlers[self.action]
-        appointment = handler(appointment, request.user)
+        if self.action == "reject":
+            payload = DeclineSerializer(data=request.data)
+            payload.is_valid(raise_exception=True)
+            appointment = reject_appointment(
+                appointment, request.user, **payload.validated_data
+            )
+        else:
+            appointment = handlers[self.action](appointment, request.user)
         return Response(AppointmentSerializer(appointment).data)
 
 
@@ -103,10 +112,13 @@ class AvailabilityView(APIView):
         blocks = Unavailability.objects.filter(
             consultant=consultant, date__range=(date_from, date_to)
         )
+        # Only future bookings are shown. Past visit times belong to history and
+        # are not useful for choosing a new slot.
         appointments = Appointment.objects.filter(
             consultant=consultant,
             status__in=Appointment.ACTIVE_STATUSES,
             visit_at__date__range=(date_from, date_to),
+            visit_at__gte=timezone.now(),
         )
         return Response(
             {
@@ -122,6 +134,33 @@ class AvailabilityView(APIView):
                 "booked_times": [appt.visit_at for appt in appointments],
             }
         )
+
+
+class BookingWindowView(APIView):
+    """Office hours for appointment slots. Admins can change them."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get_permissions(self):
+        if self.request.method in ("PUT", "PATCH"):
+            return [IsAdmin()]
+        return super().get_permissions()
+
+    def get(self, request):
+        return Response(BookingWindowSerializer(BookingWindow.load()).data)
+
+    def put(self, request):
+        window = BookingWindow.load()
+        serializer = BookingWindowSerializer(window, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        AdminActivity.record(
+            request.user,
+            AdminActivity.Action.OFFICE_HOURS_UPDATED,
+            target="Office hours",
+            detail=f"{serializer.data['open_time']} to {serializer.data['close_time']}",
+        )
+        return Response(serializer.data)
 
 
 class UnavailabilityListCreateView(APIView):
@@ -186,6 +225,16 @@ class NotificationReadView(APIView):
         notification.is_read = True
         notification.save(update_fields=["is_read"])
         return Response(NotificationSerializer(notification).data)
+
+
+class NotificationReadAllView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        updated = Notification.objects.filter(
+            recipient=request.user, is_read=False
+        ).update(is_read=True)
+        return Response({"updated": updated})
 
 
 def _parse_date(value, field_name, default=None):

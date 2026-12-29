@@ -13,7 +13,8 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--username", default="admin")
         parser.add_argument("--email", default="")
-        parser.add_argument("--password", default="")
+        # The password is never taken as a command line argument, so it stays
+        # out of shell history and process lists.
         parser.add_argument(
             "--reset",
             action="store_true",
@@ -23,7 +24,6 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         username = options["username"]
         email = options["email"]
-        password = options["password"]
         UserModel = User
 
         existing = UserModel.objects.filter(username=username).first()
@@ -34,11 +34,10 @@ class Command(BaseCommand):
         if not existing and options["reset"]:
             raise CommandError(f"No account with username '{username}' exists.")
 
-        if not password:
-            password = getpass.getpass("Password: ")
-            confirm = getpass.getpass("Password (again): ")
-            if password != confirm:
-                raise CommandError("Passwords do not match.")
+        password = getpass.getpass("Password: ")
+        confirm = getpass.getpass("Password (again): ")
+        if password != confirm:
+            raise CommandError("Passwords do not match.")
 
         if existing:
             existing.set_password(password)

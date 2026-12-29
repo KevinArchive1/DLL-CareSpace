@@ -2,34 +2,36 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { bookingApi } from "../../api/client";
 import AppointmentCard from "../../components/AppointmentCard";
+import ConfirmDialog from "../../components/ConfirmDialog";
 import NotificationsPanel from "../../components/NotificationsPanel";
 import { useAuth } from "../../context/AuthContext";
+import useLiveData from "../../hooks/useLiveData";
 import ui from "../../styles/ui.module.css";
+import { formatDateTime } from "../../utils/format";
 import dashboard from "../dashboard/Dashboard.module.css";
 
 export default function StudentDashboard() {
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [bookedNotice, setBookedNotice] = useState(Boolean(location.state?.booked));
+  const bookedNotice = Boolean(location.state?.booked);
   const [appointments, setAppointments] = useState([]);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelError, setCancelError] = useState("");
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
     try {
       setAppointments(await bookingApi.getAppointments());
-      setError("");
+      if (!silent) setError("");
     } catch (err) {
-      setError(err.message);
+      if (!silent) setError(err.message);
     }
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useLiveData(load, 8000);
 
   useEffect(() => {
     if (location.state?.booked) {
@@ -38,16 +40,38 @@ export default function StudentDashboard() {
   }, [location.state, location.pathname, navigate]);
 
   const handleAction = async (id, action) => {
+    if (action === "cancel") {
+      setError("");
+      setMessage("");
+      setCancelError("");
+      setCancelTarget(appointments.find((item) => item.id === id) || { id });
+      return;
+    }
     setBusy(true);
     setError("");
     setMessage("");
     try {
       await bookingApi.action(id, action);
-      setMessage(action === "cancel" ? "Appointment cancelled." : "Updated.");
+      setMessage("Updated.");
       await load();
-      setRefreshKey((prev) => prev + 1);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!cancelTarget) return;
+    setBusy(true);
+    setCancelError("");
+    try {
+      await bookingApi.action(cancelTarget.id, "cancel");
+      setCancelTarget(null);
+      setMessage("Appointment cancelled.");
+      await load();
+    } catch (err) {
+      setCancelError(err.message);
     } finally {
       setBusy(false);
     }
@@ -60,7 +84,16 @@ export default function StudentDashboard() {
     <div>
       <div className={dashboard.pageHead}>
         <div>
-          <h1 className={dashboard.pageTitle}>Welcome, {user?.display_name || user?.username}</h1>
+          <div className={dashboard.titleRow}>
+            <h1 className={dashboard.pageTitle}>
+              Welcome, {user?.display_name || user?.username}
+            </h1>
+            {user?.course && (
+              <span className={dashboard.courseTag} title="Course">
+                {user.course}
+              </span>
+            )}
+          </div>
           <p className={dashboard.pageLead}>
             Request a visit with a consultant and chat with them once it is confirmed.
           </p>
@@ -119,9 +152,27 @@ export default function StudentDashboard() {
         </div>
 
         <div className={dashboard.sideColumn}>
-          <NotificationsPanel refreshKey={refreshKey} />
+          <NotificationsPanel />
         </div>
       </div>
+
+      {cancelTarget && (
+        <ConfirmDialog
+          eyebrow="Cancel request"
+          title="Cancel this appointment?"
+          lead={`${cancelTarget.consultant_name ? `${cancelTarget.consultant_name} · ` : ""}${formatDateTime(
+            cancelTarget.visit_at
+          )}`}
+          hint="Your consultant gets a notification and the time becomes free to book again."
+          confirmLabel="Cancel appointment"
+          busyLabel="Cancelling…"
+          closeLabel="Keep it"
+          busy={busy}
+          error={cancelError}
+          onClose={() => setCancelTarget(null)}
+          onConfirm={handleCancel}
+        />
+      )}
     </div>
   );
 }

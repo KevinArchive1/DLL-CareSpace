@@ -86,18 +86,167 @@
 }
 
 .heroArt {
+  position: relative;
   margin: 0;
+}
+
+.heroArtButton {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.heroArtButton:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 4px;
 }
 
 .heroArt img {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
-  object-position: 58% 45%;
+  object-position: center;
   border-radius: var(--radius);
   box-shadow: var(--shadow-soft);
+}
+
+.reactionLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.reactionBubble {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  /* One width for every thought, so the bubble never changes size. */
+  width: 214px;
+  max-width: min(214px, 72%);
+  padding: 8px 12px;
+  text-align: left;
+  border: 1px solid var(--color-border);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.35;
+  box-shadow: 0 10px 24px rgba(23, 39, 58, 0.18);
+  transform: translate(-50%, -100%);
+  animation:
+    bubblePop 0.32s cubic-bezier(0.2, 1.4, 0.4, 1) both,
+    bubbleFade 0.4s ease 2.7s forwards;
+}
+
+/* The icon keeps its size. The text can wrap. */
+.reactionBubble > :first-child,
+.reactionSpark > span {
+  flex-shrink: 0;
+}
+
+/* The thought takes one line, or two lines with one break. Never more. */
+.reactionBubble .reactionText {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.tone_rose {
+  background: #fdf1f1;
+  border-color: #f2d3d3;
+  color: #9a4040;
+}
+
+.tone_amber {
+  background: #fdf5e3;
+  border-color: #f0dfb8;
+  color: #7a5a2f;
+}
+
+.tone_blue {
+  background: #eef4fb;
+  border-color: #d3e1f0;
+  color: var(--color-primary-dark);
+}
+
+.tone_sage {
+  background: #eef6f0;
+  border-color: #cfe3d5;
+  color: #40694d;
+}
+
+.tone_cream {
+  background: var(--color-cream-soft);
+  border-color: #e6dbc6;
+  color: #7a5a2f;
+}
+
+.tone_mint {
+  background: #e9f5ef;
+  border-color: #c9e5d6;
+  color: #2f6b4f;
+}
+
+.reactionSpark {
+  position: absolute;
+  display: inline-flex;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  animation: sparkFloat 1.5s ease-out both;
+}
+
+@keyframes bubblePop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -85%) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -100%) scale(1);
+  }
+}
+
+@keyframes bubbleFade {
+  to {
+    opacity: 0;
+    transform: translate(-50%, -116%) scale(0.96);
+  }
+}
+
+@keyframes sparkFloat {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reactionBubble {
+    animation: none;
+  }
+
+  .reactionSpark {
+    display: none;
+  }
 }
 
 .toolsSection {
@@ -147,27 +296,6 @@
   margin: 0;
   color: var(--color-muted);
   font-size: 0.92rem;
-}
-
-.moreButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 16px;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  background: var(--color-cream-soft);
-  color: var(--color-primary-dark);
-  font: inherit;
-  font-size: 0.86rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.moreButton:hover {
-  background: var(--color-cream);
-  border-color: var(--color-accent);
 }
 
 .toolRow {

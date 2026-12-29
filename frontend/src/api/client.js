@@ -2,7 +2,7 @@ const API_ROOT = `${(import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/,
 const ACCESS_KEY = "dll_carespace_access";
 const REFRESH_KEY = "dll_carespace_refresh";
 
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(message, status, data) {
     super(message);
     this.name = "ApiError";
@@ -12,9 +12,9 @@ export class ApiError extends Error {
 }
 
 export const getAccessToken = () => localStorage.getItem(ACCESS_KEY);
-export const getRefreshToken = () => localStorage.getItem(REFRESH_KEY);
+const getRefreshToken = () => localStorage.getItem(REFRESH_KEY);
 
-export function setTokens(access, refresh) {
+function setTokens(access, refresh) {
   localStorage.setItem(ACCESS_KEY, access);
   if (refresh) localStorage.setItem(REFRESH_KEY, refresh);
 }
@@ -29,7 +29,9 @@ function errorMessage(data, fallback) {
   if (typeof data.detail === "string") return data.detail;
   for (const [field, value] of Object.entries(data)) {
     const text = Array.isArray(value) ? value[0] : value;
-    if (typeof text === "string") return `${field}: ${text}`;
+    if (typeof text === "string") {
+      return field === "non_field_errors" ? text : `${field}: ${text}`;
+    }
   }
   return fallback;
 }
@@ -79,7 +81,7 @@ export async function apiRequest(path, options = {}) {
       data
     );
   }
-  if (response.status === 204) return null;
+  if (response.status === 204 || response.status === 205) return null;
   return response.json();
 }
 
@@ -121,6 +123,14 @@ export const authApi = {
   updateMe: (payload) => apiRequest("/auth/me/", { method: "PATCH", body: payload }),
   changePassword: (payload) =>
     apiRequest("/auth/change-password/", { method: "POST", body: payload }),
+  requestPasswordReset: (email) =>
+    apiRequest("/auth/password-reset/", { method: "POST", body: { email }, auth: false }),
+  resetPassword: (payload) =>
+    apiRequest("/auth/password-reset/confirm/", {
+      method: "POST",
+      body: payload,
+      auth: false,
+    }),
 };
 
 export const bookingApi = {
@@ -128,12 +138,17 @@ export const bookingApi = {
   getAppointments: (params) => apiRequest(`/appointments/${queryString(params)}`),
   createAppointment: (payload) =>
     apiRequest("/appointments/", { method: "POST", body: payload }),
-  action: (id, action) =>
-    apiRequest(`/appointments/${id}/${action}/`, { method: "POST" }),
+  action: (id, action, body) =>
+    apiRequest(`/appointments/${id}/${action}/`, { method: "POST", body }),
   getAvailability: (params) => apiRequest(`/appointments/availability/${queryString(params)}`),
+  getBookingWindow: () => apiRequest("/appointments/booking-window/"),
+  updateBookingWindow: (payload) =>
+    apiRequest("/appointments/booking-window/", { method: "PUT", body: payload }),
   getNotifications: () => apiRequest("/appointments/notifications/"),
   markNotificationRead: (id) =>
     apiRequest(`/appointments/notifications/${id}/read/`, { method: "PATCH" }),
+  markAllNotificationsRead: () =>
+    apiRequest("/appointments/notifications/read-all/", { method: "POST" }),
   getUnavailability: (params) =>
     apiRequest(`/appointments/unavailability/${queryString(params)}`),
   createUnavailability: (payload) =>
@@ -159,4 +174,13 @@ export const adminApi = {
     apiRequest(`/admin/accounts/${id}/`, { method: "PATCH", body: payload }),
   deactivateAccount: (id) =>
     apiRequest(`/admin/accounts/${id}/`, { method: "DELETE" }),
+  getActivity: () => apiRequest("/admin/activity/"),
+  getPasswordRequests: () => apiRequest("/admin/password-requests/"),
+  setPasswordRequestPassword: (id, newPassword) =>
+    apiRequest(`/admin/password-requests/${id}/`, {
+      method: "POST",
+      body: { new_password: newPassword },
+    }),
+  dismissPasswordRequest: (id) =>
+    apiRequest(`/admin/password-requests/${id}/`, { method: "DELETE" }),
 };

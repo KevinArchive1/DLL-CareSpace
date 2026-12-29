@@ -1,10 +1,12 @@
+import datetime
+
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from .models import Appointment, Notification, Unavailability
+from .models import Appointment, BookingWindow, Notification, Unavailability
 
 User = get_user_model()
 PASSWORD = "CareSpace123!"
@@ -91,6 +93,44 @@ class BookingFlowTests(APITestCase):
             1,
         )
 
+    def test_decline_saves_reason_and_note_for_the_student(self):
+        appt_id = self.request_appointment().data["id"]
+        self.client.force_authenticate(user=self.consultant)
+        reject = self.client.post(
+            reverse("appointment-reject", args=[appt_id]),
+            {"reason": "Time is not available", "note": "Please book Friday."},
+            format="json",
+        )
+        self.assertEqual(reject.status_code, status.HTTP_200_OK)
+        self.assertEqual(reject.data["decline_reason"], "Time is not available")
+        appt = Appointment.objects.get(pk=appt_id)
+        self.assertEqual(appt.decline_note, "Please book Friday.")
+        alert = Notification.objects.get(
+            recipient=self.student, kind=Notification.Kind.BOOKING_REJECTED
+        )
+        self.assertIn("Time is not available", alert.message)
+        self.assertIn("Please book Friday.", alert.message)
+
+    def test_decline_works_without_a_reason(self):
+        appt_id = self.request_appointment().data["id"]
+        self.client.force_authenticate(user=self.consultant)
+        reject = self.client.post(reverse("appointment-reject", args=[appt_id]))
+        self.assertEqual(reject.status_code, status.HTTP_200_OK)
+        self.assertEqual(reject.data["decline_reason"], "")
+
+    def test_decline_rejects_a_long_note(self):
+        appt_id = self.request_appointment().data["id"]
+        self.client.force_authenticate(user=self.consultant)
+        reject = self.client.post(
+            reverse("appointment-reject", args=[appt_id]),
+            {"reason": "Schedule conflict", "note": "x" * 501},
+            format="json",
+        )
+        self.assertEqual(reject.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            Appointment.objects.get(pk=appt_id).status, Appointment.Status.PENDING
+        )
+
     def test_complete_confirmed_appointment(self):
         appt_id = self.request_appointment().data["id"]
         self.client.force_authenticate(user=self.consultant)
@@ -98,6 +138,10 @@ class BookingFlowTests(APITestCase):
         complete = self.client.post(reverse("appointment-complete", args=[appt_id]))
         self.assertEqual(complete.status_code, status.HTTP_200_OK)
         self.assertEqual(complete.data["status"], Appointment.Status.COMPLETED)
+        note = Notification.objects.filter(
+            recipient=self.student, kind=Notification.Kind.BOOKING_COMPLETED
+        ).latest("created_at")
+        self.assertIn("marked as completed", note.message)
 
     def test_duplicate_active_booking_rejected_and_cancel_frees_slot(self):
         first = self.request_appointment()
@@ -131,6 +175,29 @@ class BookingFlowTests(APITestCase):
         self.assertEqual(
             self.client.post(reverse("appointment-confirm", args=[appt_id])).status_code,
             status.HTTP_403_FORBIDDEN,
+        )
+
+    def test_admin_gets_request_alert_and_can_mark_all_read(self):
+        self.request_appointment()
+        admin_alert = Notification.objects.get(recipient=self.admin)
+        self.assertEqual(admin_alert.kind, Notification.Kind.BOOKING_REQUEST)
+
+        self.client.force_authenticate(user=self.admin)
+        listed = self.client.get(reverse("notifications"))
+        self.assertEqual(listed.data["unread_count"], 1)
+
+        marked = self.client.post(reverse("notifications-read-all"))
+        self.assertEqual(marked.status_code, status.HTTP_200_OK)
+        self.assertEqual(marked.data["updated"], 1)
+        self.assertEqual(self.client.get(reverse("notifications")).data["unread_count"], 0)
+
+    def test_mark_all_read_only_touches_own_notifications(self):
+        self.request_appointment()
+        self.client.force_authenticate(user=self.student)
+        marked = self.client.post(reverse("notifications-read-all"))
+        self.assertEqual(marked.data["updated"], 0)
+        self.assertEqual(
+            Notification.objects.filter(recipient=self.consultant, is_read=False).count(), 1
         )
 
     def test_notifications_list_and_mark_read(self):
@@ -233,6 +300,36 @@ class UnavailabilityTests(APITestCase):
         self.assertEqual(len(response.data["unavailable_ranges"]), 1)
         self.assertEqual(response.data["unavailable_dates"], [])
 
+    def test_availability_does_not_return_past_booked_times(self):
+        past_dt = local_future_dt(days_ahead=-2, hour=10)
+        Appointment.objects.create(
+            student=self.student,
+            consultant=self.consultant,
+            visit_at=past_dt,
+            status=Appointment.Status.CONFIRMED,
+        )
+        Appointment.objects.create(
+            student=self.student,
+            consultant=self.consultant,
+            visit_at=self.visit_at,
+            status=Appointment.Status.PENDING,
+        )
+        self.client.force_authenticate(user=self.student)
+        response = self.client.get(
+            reverse("availability"),
+            {
+                "consultant_id": self.consultant.pk,
+                "from": (self.date - timezone.timedelta(days=3)).isoformat(),
+                "to": (self.date + timezone.timedelta(days=10)).isoformat(),
+            },
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        booked = [
+            timezone.datetime.fromisoformat(value)
+            for value in response.json()["booked_times"]
+        ]
+        self.assertEqual(booked, [self.visit_at])
+
     def test_only_consultant_can_manage_own_unavailability(self):
         self.client.force_authenticate(user=self.student)
         self.assertEqual(
@@ -250,4 +347,47 @@ class UnavailabilityTests(APITestCase):
                 reverse("unavailability-detail", args=[Unavailability.objects.first().pk])
             ).status_code,
             status.HTTP_404_NOT_FOUND,
+        )
+
+
+class LunchBreakTests(APITestCase):
+    """Bookings inside the office lunch break are blocked; the break end is open."""
+
+    def setUp(self):
+        self.student = User.objects.create_user(
+            username="2024-011", password=PASSWORD, role=User.Role.STUDENT
+        )
+        self.consultant = User.objects.create_user(
+            username="counselor", password=PASSWORD, role=User.Role.CONSULTANT
+        )
+        window = BookingWindow.load()
+        window.break_start = datetime.time(12, 0)
+        window.break_end = datetime.time(13, 0)
+        window.save()
+
+    def request_appointment(self, hour, minute=0):
+        self.client.force_authenticate(user=self.student)
+        return self.client.post(
+            reverse("appointments"),
+            {
+                "consultant_id": self.consultant.pk,
+                "visit_at": local_future_dt(hour=hour, minute=minute).isoformat(),
+            },
+            format="json",
+        )
+
+    def test_booking_inside_lunch_break_is_rejected(self):
+        for hour, minute in ((12, 0), (12, 30)):
+            with self.subTest(hour=hour, minute=minute):
+                response = self.request_appointment(hour, minute)
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertIn("lunch break", response.data["visit_at"])
+        self.assertEqual(Appointment.objects.count(), 0)
+
+    def test_booking_at_end_of_lunch_break_is_accepted(self):
+        response = self.request_appointment(13, 0)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(Appointment.objects.count(), 1)
+        self.assertEqual(
+            Appointment.objects.first().status, Appointment.Status.PENDING
         )

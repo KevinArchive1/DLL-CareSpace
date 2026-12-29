@@ -1,8 +1,18 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.validators import UnicodeUsernameValidator
+from django.db import IntegrityError
 from rest_framework import serializers
 
+from .models import AdminActivity, PasswordResetRequest
+
 User = get_user_model()
+
+# One generic reply for every duplicate username. It never says that the
+# account exists, so registration cannot be used to check who has an account.
+REGISTRATION_ERROR = (
+    "Registration failed. Check your details, or sign in if you already have an account."
+)
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -12,7 +22,10 @@ class UserSerializer(serializers.ModelSerializer):
             "id",
             "username",
             "email",
+            "first_name",
+            "last_name",
             "display_name",
+            "course",
             "role",
             "is_active",
             "date_joined",
@@ -21,22 +34,99 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class RegisterSerializer(serializers.ModelSerializer):
+    # Declared here without a UniqueValidator so the automatic "user already
+    # exists" error is not returned. Duplicates are handled in validate().
+    username = serializers.CharField(
+        max_length=150, validators=[UnicodeUsernameValidator()]
+    )
     password = serializers.CharField(write_only=True, validators=[validate_password])
+    course = serializers.ChoiceField(
+        choices=User.Course.choices, required=False, allow_blank=True
+    )
 
     class Meta:
         model = User
-        fields = ("username", "email", "display_name", "password")
+        fields = (
+            "username",
+            "email",
+            "first_name",
+            "last_name",
+            "course",
+            "display_name",
+            "password",
+        )
+
+    def validate(self, attrs):
+        username = attrs.get("username", "").strip()
+        if username and User.objects.filter(username=username).exists():
+            raise serializers.ValidationError(REGISTRATION_ERROR)
+        return attrs
 
     def create(self, validated_data):
         password = validated_data.pop("password")
+        first = validated_data.get("first_name", "").strip()
+        last = validated_data.get("last_name", "").strip()
+        if not validated_data.get("display_name"):
+            validated_data["display_name"] = f"{first} {last}".strip()
         user = User(role=User.Role.STUDENT, **validated_data)
         user.set_password(password)
-        user.save()
+        try:
+            user.save()
+        except IntegrityError:
+            # Two sign-ups raced for the same username. Reply the same way.
+            raise serializers.ValidationError(REGISTRATION_ERROR)
         return user
 
 
 class ChangePasswordSerializer(serializers.Serializer):
     old_password = serializers.CharField(write_only=True)
+    new_password = serializers.CharField(write_only=True, validators=[validate_password])
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField(max_length=254)
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField()
+    token = serializers.CharField()
+    new_password = serializers.CharField(write_only=True, validators=[validate_password])
+
+
+class AdminActivitySerializer(serializers.ModelSerializer):
+    actor_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AdminActivity
+        fields = ("id", "actor_name", "action", "target", "detail", "created_at")
+
+    @staticmethod
+    def get_actor_name(obj):
+        if not obj.actor:
+            return "System"
+        return obj.actor.display_name or obj.actor.username
+
+
+class AdminPasswordRequestSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(source="user.username", read_only=True)
+    display_name = serializers.CharField(source="user.display_name", read_only=True)
+    account_email = serializers.CharField(source="user.email", read_only=True)
+    role = serializers.CharField(source="user.role", read_only=True)
+
+    class Meta:
+        model = PasswordResetRequest
+        fields = (
+            "id",
+            "username",
+            "display_name",
+            "account_email",
+            "email",
+            "role",
+            "created_at",
+        )
+
+
+class AdminPasswordSetSerializer(serializers.Serializer):
     new_password = serializers.CharField(write_only=True, validators=[validate_password])
 
 
@@ -51,14 +141,17 @@ class AdminAccountSerializer(serializers.ModelSerializer):
             "id",
             "username",
             "email",
+            "first_name",
+            "last_name",
             "display_name",
+            "course",
             "role",
             "is_active",
             "is_staff",
             "password",
             "date_joined",
         )
-        read_only_fields = ("id", "date_joined")
+        read_only_fields = ("id", "date_joined", "is_staff")
 
     def create(self, validated_data):
         password = validated_data.pop("password", None)

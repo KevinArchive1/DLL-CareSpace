@@ -1,12 +1,23 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { bookingApi } from "../../api/client";
 import AppointmentCard from "../../components/AppointmentCard";
+import ConfirmDialog from "../../components/ConfirmDialog";
+import DeclineDialog from "../../components/DeclineDialog";
+import Icon from "../../components/Icon";
 import NotificationsPanel from "../../components/NotificationsPanel";
 import { useAuth } from "../../context/AuthContext";
+import useLiveData from "../../hooks/useLiveData";
 import ui from "../../styles/ui.module.css";
-import { campusToday, formatDateTime } from "../../utils/format";
+import {
+  buildTimeSlots,
+  campusToday,
+  formatClock,
+  formatDateTime,
+} from "../../utils/format";
 import dashboard from "../dashboard/Dashboard.module.css";
+
+const CLOCK_CHOICES = buildTimeSlots("05:00", "22:00");
 
 export default function ConsultantDashboard() {
   const { user } = useAuth();
@@ -19,9 +30,16 @@ export default function ConsultantDashboard() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [declineTarget, setDeclineTarget] = useState(null);
+  const [declineError, setDeclineError] = useState("");
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelError, setCancelError] = useState("");
+  const [completeTarget, setCompleteTarget] = useState(null);
+  const [completeError, setCompleteError] = useState("");
+  const [blockTarget, setBlockTarget] = useState(null);
+  const [blockError, setBlockError] = useState("");
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
     try {
       const [appts, unavailability] = await Promise.all([
         bookingApi.getAppointments(),
@@ -29,27 +47,93 @@ export default function ConsultantDashboard() {
       ]);
       setAppointments(appts);
       setBlocks(unavailability);
-      setError("");
+      if (!silent) setError("");
     } catch (err) {
-      setError(err.message);
+      if (!silent) setError(err.message);
     }
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useLiveData(load, 8000);
 
-  const handleAction = async (id, action) => {
+  const handleAction = async (id, action, payload) => {
+    if (action === "reject" && !payload) {
+      setError("");
+      setMessage("");
+      setDeclineError("");
+      setDeclineTarget(appointments.find((item) => item.id === id) || { id });
+      return;
+    }
+    if (action === "cancel" && !payload) {
+      setError("");
+      setMessage("");
+      setCancelError("");
+      setCancelTarget(appointments.find((item) => item.id === id) || { id });
+      return;
+    }
+    if (action === "complete" && !payload) {
+      setError("");
+      setMessage("");
+      setCompleteError("");
+      setCompleteTarget(appointments.find((item) => item.id === id) || { id });
+      return;
+    }
     setBusy(true);
     setError("");
     setMessage("");
     try {
-      await bookingApi.action(id, action);
+      await bookingApi.action(id, action, payload);
       setMessage("Appointment updated.");
       await load();
-      setRefreshKey((prev) => prev + 1);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDecline = async ({ reason, note }) => {
+    if (!declineTarget) return;
+    setBusy(true);
+    setDeclineError("");
+    try {
+      await bookingApi.action(declineTarget.id, "reject", { reason, note });
+      setDeclineTarget(null);
+      setMessage("Request declined. The student was told why.");
+      await load();
+    } catch (err) {
+      setDeclineError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!cancelTarget) return;
+    setBusy(true);
+    setCancelError("");
+    try {
+      await bookingApi.action(cancelTarget.id, "cancel");
+      setCancelTarget(null);
+      setMessage("Appointment cancelled. The student was notified.");
+      await load();
+    } catch (err) {
+      setCancelError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleComplete = async () => {
+    if (!completeTarget) return;
+    setBusy(true);
+    setCompleteError("");
+    try {
+      await bookingApi.action(completeTarget.id, "complete");
+      setCompleteTarget(null);
+      setMessage("Visit marked as completed.");
+      await load();
+    } catch (err) {
+      setCompleteError(err.message);
     } finally {
       setBusy(false);
     }
@@ -59,6 +143,10 @@ export default function ConsultantDashboard() {
     event.preventDefault();
     setError("");
     setMessage("");
+    if (!fullDay && startTime >= endTime) {
+      setError("End time must be after start time.");
+      return;
+    }
     setBusy(true);
     try {
       const result = await bookingApi.createUnavailability({
@@ -73,7 +161,6 @@ export default function ConsultantDashboard() {
           : "Unavailability saved."
       );
       await load();
-      setRefreshKey((prev) => prev + 1);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -81,29 +168,46 @@ export default function ConsultantDashboard() {
     }
   };
 
-  const handleDeleteBlock = async (id) => {
+  const handleDeleteBlock = async () => {
+    if (!blockTarget) return;
     setBusy(true);
-    setError("");
+    setBlockError("");
     try {
-      await bookingApi.deleteUnavailability(id);
+      await bookingApi.deleteUnavailability(blockTarget.id);
+      setBlockTarget(null);
       setMessage("Unavailability removed. Previously cancelled appointments stay cancelled.");
       await load();
     } catch (err) {
-      setError(err.message);
+      setBlockError(err.message);
     } finally {
       setBusy(false);
     }
+  };
+
+  const blockLabel = (block) => {
+    if (!block) return "";
+    const day = formatDateTime(`${block.date}T12:00:00+08:00`).split(",")[0];
+    const time = block.start_time
+      ? `${formatClock(block.start_time)} to ${formatClock(block.end_time)}`
+      : "Whole day";
+    return `${day} · ${time}`;
   };
 
   const pending = appointments.filter((a) => a.status === "pending");
   const upcoming = appointments.filter((a) => a.status === "confirmed");
+  const completed = appointments.filter((a) => a.status === "completed");
   const history = appointments.filter((a) => a.status === "cancelled" || a.status === "completed");
 
   return (
     <div>
       <div className={dashboard.pageHead}>
         <div>
-          <h1 className={dashboard.pageTitle}>Welcome, {user?.display_name || user?.username}</h1>
+          <div className={dashboard.titleRow}>
+            <h1 className={dashboard.pageTitle}>
+              Welcome, {user?.display_name || user?.username}
+            </h1>
+            <span className={dashboard.rolePill}>Consultant</span>
+          </div>
           <p className={dashboard.pageLead}>
             Review appointment requests, manage your unavailable times, and chat with students.
           </p>
@@ -114,12 +218,52 @@ export default function ConsultantDashboard() {
       {error && <div className={ui.alertError} role="alert">{error}</div>}
       {message && <div className={ui.alertSuccess} role="status">{message}</div>}
 
+      <div className={dashboard.stats}>
+        <div className={`${dashboard.statCard} ${dashboard.statCream}`}>
+          <span className={dashboard.statIcon}><Icon name="calendar" size={20} /></span>
+          <div className={dashboard.statBody}>
+            <span className={dashboard.statValue}>{pending.length}</span>
+            <span className={dashboard.statLabel}>Pending requests</span>
+            <span className={dashboard.statNote}>Need your answer</span>
+          </div>
+        </div>
+        <div className={`${dashboard.statCard} ${dashboard.statSage}`}>
+          <span className={dashboard.statIcon}><Icon name="chat" size={20} /></span>
+          <div className={dashboard.statBody}>
+            <span className={dashboard.statValue}>{upcoming.length}</span>
+            <span className={dashboard.statLabel}>Confirmed visits</span>
+            <span className={dashboard.statNote}>Chat is open</span>
+          </div>
+        </div>
+        <div className={dashboard.statCard}>
+          <span className={dashboard.statIcon}><Icon name="check" size={20} /></span>
+          <div className={dashboard.statBody}>
+            <span className={dashboard.statValue}>{completed.length}</span>
+            <span className={dashboard.statLabel}>Completed visits</span>
+            <span className={dashboard.statNote}>All time</span>
+          </div>
+        </div>
+        <div className={`${dashboard.statCard} ${dashboard.statNavy}`}>
+          <span className={dashboard.statIcon}><Icon name="shield" size={20} /></span>
+          <div className={dashboard.statBody}>
+            <span className={dashboard.statValue}>{blocks.length}</span>
+            <span className={dashboard.statLabel}>Blocked times</span>
+            <span className={dashboard.statNote}>Students cannot book</span>
+          </div>
+        </div>
+      </div>
+
       <div className={dashboard.grid}>
         <div className={dashboard.mainColumn}>
           <section className={`${ui.card} ${dashboard.sectionCard}`}>
-            <h2 className={dashboard.sectionTitle}>Pending Requests ({pending.length})</h2>
+            <h2 className={dashboard.sectionTitle}>
+              Pending Requests <span className={dashboard.countPill}>{pending.length}</span>
+            </h2>
             {pending.length === 0 ? (
-              <p className={ui.empty}>No pending requests.</p>
+              <div className={dashboard.emptyState}>
+                <Icon name="check" size={22} />
+                <p>No pending requests. You are all caught up.</p>
+              </div>
             ) : (
               <div className={dashboard.appointmentList}>
                 {pending.map((appointment) => (
@@ -136,9 +280,14 @@ export default function ConsultantDashboard() {
           </section>
 
           <section className={`${ui.card} ${dashboard.sectionCard}`}>
-            <h2 className={dashboard.sectionTitle}>Confirmed Appointments ({upcoming.length})</h2>
+            <h2 className={dashboard.sectionTitle}>
+              Confirmed Appointments <span className={dashboard.countPill}>{upcoming.length}</span>
+            </h2>
             {upcoming.length === 0 ? (
-              <p className={ui.empty}>No confirmed appointments.</p>
+              <div className={dashboard.emptyState}>
+                <Icon name="calendar" size={22} />
+                <p>No confirmed appointments yet.</p>
+              </div>
             ) : (
               <div className={dashboard.appointmentList}>
                 {upcoming.map((appointment) => (
@@ -156,7 +305,9 @@ export default function ConsultantDashboard() {
 
           {history.length > 0 && (
             <section className={`${ui.card} ${dashboard.sectionCard}`}>
-              <h2 className={dashboard.sectionTitle}>History</h2>
+              <h2 className={dashboard.sectionTitle}>
+                History <span className={dashboard.countPill}>{history.length}</span>
+              </h2>
               <div className={dashboard.appointmentList}>
                 {history.map((appointment) => (
                   <AppointmentCard
@@ -173,10 +324,13 @@ export default function ConsultantDashboard() {
         </div>
 
         <div className={dashboard.sideColumn}>
-          <NotificationsPanel refreshKey={refreshKey} />
+          <NotificationsPanel />
 
           <section className={`${ui.card} ${dashboard.sectionCard}`}>
             <h2 className={dashboard.sectionTitle}>Set Unavailability</h2>
+            <p className={ui.muted}>
+              Block a day or a time range. Students cannot book that time.
+            </p>
             <form onSubmit={handleAddBlock}>
               <div className={dashboard.formGrid}>
                 <div className={ui.field}>
@@ -193,27 +347,33 @@ export default function ConsultantDashboard() {
                 </div>
                 <div className={ui.field}>
                   <label className={ui.label} htmlFor="block-start">Start time</label>
-                  <input
+                  <select
                     id="block-start"
-                    type="time"
-                    className={ui.input}
+                    className={ui.select}
                     value={startTime}
                     disabled={fullDay}
                     onChange={(e) => setStartTime(e.target.value)}
                     required={!fullDay}
-                  />
+                  >
+                    {CLOCK_CHOICES.map((clock) => (
+                      <option key={clock} value={clock}>{formatClock(clock)}</option>
+                    ))}
+                  </select>
                 </div>
                 <div className={ui.field}>
                   <label className={ui.label} htmlFor="block-end">End time</label>
-                  <input
+                  <select
                     id="block-end"
-                    type="time"
-                    className={ui.input}
+                    className={ui.select}
                     value={endTime}
                     disabled={fullDay}
                     onChange={(e) => setEndTime(e.target.value)}
                     required={!fullDay}
-                  />
+                  >
+                    {CLOCK_CHOICES.map((clock) => (
+                      <option key={clock} value={clock}>{formatClock(clock)}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
               <label className={dashboard.checkboxRow}>
@@ -225,8 +385,8 @@ export default function ConsultantDashboard() {
                 Whole day unavailable
               </label>
               <p className={ui.muted}>
-                Blocking a time with existing appointments automatically cancels them and
-                notifies the affected students.
+                If an appointment already sits in that time, it is cancelled and the student is
+                told.
               </p>
               <button
                 type="submit"
@@ -237,24 +397,38 @@ export default function ConsultantDashboard() {
               </button>
             </form>
 
-            <h3 className={dashboard.subHeading}>Your Blocked Times</h3>
+            <h3 className={dashboard.subHeading}>
+              Your Blocked Times <span className={dashboard.countPill}>{blocks.length}</span>
+            </h3>
             {blocks.length === 0 ? (
-              <p className={ui.empty}>No unavailable times set.</p>
+              <div className={dashboard.emptyState}>
+                <Icon name="shield" size={22} />
+                <p>No unavailable times set.</p>
+              </div>
             ) : (
               <ul className={dashboard.blockedList}>
                 {blocks.map((block) => (
                   <li key={block.id} className={dashboard.blockedItem}>
                     <span>
-                      {formatDateTime(`${block.date}T12:00:00+08:00`).split(",")[0]}
-                      {block.start_time
-                        ? ` · ${block.start_time.slice(0, 5)}–${block.end_time.slice(0, 5)}`
-                        : " · Full day"}
+                      <strong>
+                        {formatDateTime(`${block.date}T12:00:00+08:00`).split(",")[0]}
+                      </strong>
+                      <span className={dashboard.blockedTime}>
+                        {block.start_time
+                          ? `${formatClock(block.start_time)} to ${formatClock(block.end_time)}`
+                          : "Whole day"}
+                      </span>
                     </span>
                     <button
                       type="button"
                       className={`${ui.btn} ${ui.btnSecondary} ${dashboard.smallBtn}`}
                       disabled={busy}
-                      onClick={() => handleDeleteBlock(block.id)}
+                      onClick={() => {
+                        setError("");
+                        setMessage("");
+                        setBlockError("");
+                        setBlockTarget(block);
+                      }}
                     >
                       Remove
                     </button>
@@ -265,6 +439,69 @@ export default function ConsultantDashboard() {
           </section>
         </div>
       </div>
+
+      {declineTarget && (
+        <DeclineDialog
+          appointment={declineTarget}
+          busy={busy}
+          error={declineError}
+          onClose={() => setDeclineTarget(null)}
+          onConfirm={handleDecline}
+        />
+      )}
+
+      {completeTarget && (
+        <ConfirmDialog
+          eyebrow="Mark visit completed"
+          title="Mark this visit as completed?"
+          lead={`${completeTarget.student_name ? `${completeTarget.student_name} · ` : ""}${formatDateTime(
+            completeTarget.visit_at
+          )}`}
+          hint="The visit moves to History. You cannot undo this."
+          confirmLabel="Mark completed"
+          busyLabel="Saving…"
+          closeLabel="Not yet"
+          tone="primary"
+          busy={busy}
+          error={completeError}
+          onClose={() => setCompleteTarget(null)}
+          onConfirm={handleComplete}
+        />
+      )}
+
+      {blockTarget && (
+        <ConfirmDialog
+          eyebrow="Remove blocked time"
+          title="Remove this blocked time?"
+          lead={blockLabel(blockTarget)}
+          hint="Students can book this time again. Appointments that were cancelled stay cancelled."
+          confirmLabel="Remove block"
+          busyLabel="Removing…"
+          closeLabel="Keep it"
+          busy={busy}
+          error={blockError}
+          onClose={() => setBlockTarget(null)}
+          onConfirm={handleDeleteBlock}
+        />
+      )}
+
+      {cancelTarget && (
+        <ConfirmDialog
+          eyebrow="Cancel appointment"
+          title="Cancel this appointment?"
+          lead={`${cancelTarget.student_name ? `${cancelTarget.student_name} · ` : ""}${formatDateTime(
+            cancelTarget.visit_at
+          )}`}
+          hint="The student gets a notification and the time becomes free to book again."
+          confirmLabel="Cancel appointment"
+          busyLabel="Cancelling…"
+          closeLabel="Keep it"
+          busy={busy}
+          error={cancelError}
+          onClose={() => setCancelTarget(null)}
+          onConfirm={handleCancel}
+        />
+      )}
     </div>
   );
 }

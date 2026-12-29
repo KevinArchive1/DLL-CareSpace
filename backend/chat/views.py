@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from booking.models import Appointment
+from booking.services import notify_new_message
 
 from .models import Message
 from .serializers import MessageCreateSerializer, MessageSerializer
@@ -43,6 +44,7 @@ class MessageListCreateView(APIView):
             sender=request.user,
             body=serializer.validated_data["body"],
         )
+        notify_new_message(appointment, request.user, message.body)
         return Response(MessageSerializer(message).data, status=201)
 
 

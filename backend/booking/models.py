@@ -1,6 +1,41 @@
+import datetime
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+
+
+class BookingWindow(models.Model):
+    """Office hours used for appointment slots. One shared row (pk=1)."""
+
+    open_time = models.TimeField(default=datetime.time(7, 0))
+    close_time = models.TimeField(default=datetime.time(17, 0))
+    break_start = models.TimeField(null=True, blank=True)
+    break_end = models.TimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(open_time__lt=models.F("close_time")),
+                name="booking_window_open_before_close",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    (Q(break_start__isnull=True) & Q(break_end__isnull=True))
+                    | (Q(break_start__isnull=False) & Q(break_end__isnull=False))
+                ),
+                name="booking_window_break_both_or_neither",
+            ),
+        ]
+
+    @classmethod
+    def load(cls):
+        window, _ = cls.objects.get_or_create(pk=1)
+        return window
+
+    def __str__(self):
+        return f"{self.open_time} - {self.close_time}"
 
 
 class Unavailability(models.Model):
@@ -59,6 +94,8 @@ class Appointment(models.Model):
     )
     visit_at = models.DateTimeField(db_index=True)
     topic = models.CharField(max_length=255, blank=True)
+    decline_reason = models.CharField(max_length=120, blank=True)
+    decline_note = models.TextField(blank=True)
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
@@ -88,6 +125,9 @@ class Notification(models.Model):
         BOOKING_CONFIRMED = "booking_confirmed", "Booking confirmed"
         BOOKING_REJECTED = "booking_rejected", "Booking rejected"
         BOOKING_CANCELLED = "booking_cancelled", "Booking cancelled"
+        BOOKING_COMPLETED = "booking_completed", "Booking completed"
+        NEW_MESSAGE = "new_message", "New message"
+        ACCOUNT_CREATED = "account_created", "New account"
 
     recipient = models.ForeignKey(
         settings.AUTH_USER_MODEL,

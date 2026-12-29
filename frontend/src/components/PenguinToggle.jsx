@@ -12,7 +12,7 @@ export default function PenguinToggle({ on, onToggle }) {
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
     const coarse = window.matchMedia("(hover: none), (pointer: coarse)");
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-    /* A mouse gives the cursor penguin, a finger gives the tap penguin. */
+    /* Show the switch only when a pointer can have the penguin. */
     const sync = () =>
       setSupported((fine.matches || coarse.matches) && !calm.matches);
     sync();

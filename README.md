@@ -53,7 +53,7 @@ python manage.py create_admin
 python manage.py runserver 127.0.0.1:8000
 ```
 
-`create_admin` prompts for a password (or pass `--username`, `--email`, `--password`; use `--reset` to change an existing admin's password). Sign in with this admin account, then create consultant accounts from **Dashboard → Create Account**. Students self-register at `/register`.
+`create_admin` prompts for the password (it is never taken as a command line option). Pass `--username` and `--email` if you want other values, and `--reset` to change an existing admin's password. Sign in with this admin account, then create consultant accounts from **Dashboard → Create Account**. Students self-register at `/register`.
 
 Optional environment variables are documented in `backend/.env.example` (`DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_TIME_ZONE`, `CORS_ALLOWED_ORIGINS`, `BOOKING_WINDOW_DAYS`, production database settings).
 

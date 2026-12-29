@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { aiTools, moreAiTools } from "../../data/aiTools";
+import { useEffect, useRef, useState } from "react";
+import { aiTools } from "../../data/aiTools";
 import Icon from "../../components/Icon";
 import ui from "../../styles/ui.module.css";
 import styles from "./public.module.css";
@@ -70,9 +70,54 @@ const HELP_CARDS = [
   },
 ];
 
+// Kind thoughts for the hero picture. Each tap shows one of them.
+const REACTIONS = [
+  { icon: "heart", tone: "rose", text: "Be kind to yourself today." },
+  { icon: "sparkle", tone: "amber", text: "One small step still counts." },
+  { icon: "lightbulb", tone: "blue", text: "Naming a feeling makes it lighter." },
+  { icon: "lotus", tone: "sage", text: "Breathe in. Breathe out. You are here." },
+  { icon: "chat", tone: "cream", text: "You do not have to carry it alone." },
+  { icon: "check", tone: "mint", text: "Rest is part of the work too." },
+];
+
+// Pick a random spot on the picture for the message and the small icons.
+function buildReaction(index) {
+  const x = 20 + Math.random() * 60;
+  const y = 30 + Math.random() * 34;
+  const colors = ["#d99a8f", "#e0a63a", "#8fb7a0"];
+  const sparks = ["heart", "sparkle", "lotus"].map((icon, i) => ({
+    icon,
+    color: colors[i],
+    x: Math.min(92, Math.max(8, x + (Math.random() * 18 - 9))),
+    y: y + 6 + Math.random() * 6,
+    dx: -40 + Math.random() * 80,
+    dy: -38 - Math.random() * 40,
+  }));
+  return { id: `${Date.now()}-${index}`, reaction: REACTIONS[index], x, y, sparks };
+}
+
 export default function HomePage({ onOpenBooking }) {
-  const [showMore, setShowMore] = useState(false);
-  const visibleTools = showMore ? [...aiTools, ...moreAiTools] : aiTools;
+  const [reaction, setReaction] = useState(null);
+  const lastReaction = useRef(-1);
+  const reactionTimer = useRef(null);
+
+  const pickThought = () => {
+    let index = Math.floor(Math.random() * REACTIONS.length);
+    // Do not show the same message two times in a row.
+    if (index === lastReaction.current) index = (index + 1) % REACTIONS.length;
+    lastReaction.current = index;
+    setReaction(buildReaction(index));
+    clearTimeout(reactionTimer.current);
+    reactionTimer.current = setTimeout(() => setReaction(null), 3200);
+  };
+
+  /* Clicks on the hero text show a thought. Links and buttons keep their job. */
+  const showThought = (event) => {
+    if (event.target.closest("a, button")) return;
+    pickThought();
+  };
+
+  useEffect(() => () => clearTimeout(reactionTimer.current), []);
 
   return (
     <>
@@ -82,7 +127,7 @@ export default function HomePage({ onOpenBooking }) {
             <Icon name="sparkle" size={24} className={styles.heroSpark} />
             <Icon name="heart" size={20} className={styles.heroHeart} />
 
-            <div className={styles.heroCopy}>
+            <div className={styles.heroCopy} onClick={showThought}>
               <span className={styles.eyebrow}>
                 <Icon name="sparkle" size={14} />
                 AI + You · A Healthier, Happier You
@@ -112,13 +157,51 @@ export default function HomePage({ onOpenBooking }) {
               </div>
             </div>
 
-            <figure className={styles.heroArt}>
-              <img
-                src="/assets/images/hero-illustration.jpg"
-                alt="Illustration of a student resting her head on her knees, with a supportive robot message, a heart and a sparkle."
-                width="1392"
-                height="752"
-              />
+            <figure className={styles.heroArt} data-penguin-picture="">
+              <button
+                type="button"
+                className={styles.heroArtButton}
+                onClick={pickThought}
+                aria-label="Tap the picture for a kind thought"
+              >
+                <img
+                  src="/assets/images/efa99f29-db7f-483b-b045-3a854e5623ab.jpg"
+                  alt="Illustration of a student sitting with a thought bubble that shows books, a graduation cap and an AI robot."
+                  width="1920"
+                  height="1080"
+                />
+              </button>
+              {reaction && (
+                <div className={styles.reactionLayer} role="status" aria-live="polite">
+                  <span
+                    key={reaction.id}
+                    className={`${styles.reactionBubble} ${
+                      styles[`tone_${reaction.reaction.tone}`]
+                    }`}
+                    style={{ left: `${reaction.x}%`, top: `${reaction.y}%` }}
+                  >
+                    <Icon name={reaction.reaction.icon} size={15} />
+                    <span className={styles.reactionText}>{reaction.reaction.text}</span>
+                  </span>
+                  {reaction.sparks.map((spark, i) => (
+                    <span
+                      key={i}
+                      className={styles.reactionSpark}
+                      aria-hidden="true"
+                      style={{
+                        left: `${spark.x}%`,
+                        top: `${spark.y}%`,
+                        color: spark.color,
+                        "--dx": `${spark.dx}px`,
+                        "--dy": `${spark.dy}px`,
+                        animationDelay: `${i * 70}ms`,
+                      }}
+                    >
+                      <Icon name={spark.icon} size={13} />
+                    </span>
+                  ))}
+                </div>
+              )}
             </figure>
           </div>
         </div>
@@ -143,18 +226,10 @@ export default function HomePage({ onOpenBooking }) {
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                className={styles.moreButton}
-                onClick={() => setShowMore((prev) => !prev)}
-              >
-                {showMore ? "Show fewer tools" : "Explore more tools"}
-                <Icon name="arrow-right" size={16} />
-              </button>
             </div>
 
             <div className={styles.toolRow}>
-              {visibleTools.map((tool) => (
+              {aiTools.map((tool) => (
                 <ToolItem key={tool.name} tool={tool} />
               ))}
             </div>

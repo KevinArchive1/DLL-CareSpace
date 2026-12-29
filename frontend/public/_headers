@@ -1,0 +1,10 @@
+# Netlify reads this file at deploy time and copies it to the site root.
+# If your PythonAnywhere domain changes, update the ONE host in connect-src
+# below (the first directive on the Content-Security-Policy line).
+# Netlify does not fill in variables in this file, so edit it by hand.
+/*
+  Content-Security-Policy: connect-src 'self' https://harold3.pythonanywhere.com; default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000

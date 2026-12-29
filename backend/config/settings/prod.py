@@ -16,10 +16,20 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "")
 
+# Reset emails go out through SMTP in production. Set the EMAIL_* variables
+# on the server (see .env.example).
+EMAIL_BACKEND = os.environ.get(
+    "EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend"
+)
+
 # PythonAnywhere/most hosted deployments terminate TLS at the proxy.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
+SECURE_SSL_REDIRECT = True
+SECURE_HSTS_SECONDS = 31536000
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_HSTS_PRELOAD = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"

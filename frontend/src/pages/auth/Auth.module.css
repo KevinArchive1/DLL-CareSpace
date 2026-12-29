@@ -1,58 +1,163 @@
 .page {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.05fr 1fr;
   background: var(--color-bg);
 }
 
+/* Pages with one panel, such as forgot password, keep the same look. */
+.single {
+  grid-template-columns: 1fr;
+  place-items: center;
+  padding: 32px 20px;
+}
+
 .aside {
-  background:
-    radial-gradient(circle at 20% 20%, rgba(215, 176, 138, 0.28), transparent 45%),
-    radial-gradient(circle at 80% 85%, rgba(245, 234, 214, 0.2), transparent 40%),
-    linear-gradient(150deg, var(--color-primary-dark), var(--color-primary));
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding: 48px 52px;
   color: #ffffff;
-  padding: 56px;
+  background: linear-gradient(155deg, #2c4566 0%, var(--color-primary-dark) 46%, var(--color-primary) 100%);
+}
+
+.asideGlow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(560px 400px at 10% 6%, rgba(247, 234, 216, 0.3), transparent 70%),
+    radial-gradient(440px 340px at 92% 96%, rgba(150, 196, 172, 0.32), transparent 70%),
+    radial-gradient(300px 260px at 78% 22%, rgba(215, 176, 138, 0.22), transparent 70%);
+}
+
+.asideDots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.4;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.55) 1px, transparent 1px);
+  background-size: 26px 26px;
+  -webkit-mask-image: linear-gradient(160deg, #000 0%, transparent 62%);
+  mask-image: linear-gradient(160deg, #000 0%, transparent 62%);
+}
+
+.asideWave {
+  position: absolute;
+  right: -40px;
+  bottom: -60px;
+  width: 320px;
+  height: 320px;
+  pointer-events: none;
+  color: rgba(255, 255, 255, 0.08);
+}
+
+.asideInner {
+  position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 470px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  border-radius: 12px;
+}
+
+.brandMark {
+  display: block;
+  width: 40px;
+  height: 40px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  object-fit: contain;
 }
 
 .asideTitle {
-  font-size: clamp(1.8rem, 3vw, 2.5rem);
-  line-height: 1.18;
+  margin: 4px 0 0;
+  font-size: clamp(1.7rem, 2.6vw, 2.35rem);
+  line-height: 1.16;
   letter-spacing: -0.02em;
-  margin-bottom: 16px;
 }
 
 .asideText {
-  color: rgba(255, 255, 255, 0.92);
-  font-size: 1.02rem;
-  max-width: 42ch;
+  margin: 0;
+  max-width: 40ch;
+  font-size: 0.98rem;
+  color: rgba(255, 255, 255, 0.9);
 }
 
-.asideNote {
-  margin-top: 36px;
-  padding-top: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.3);
-  font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.86);
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.13);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.art {
+  margin: 6px 0 0;
+  max-width: 400px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 20px;
+  box-shadow: 0 20px 44px rgba(14, 24, 42, 0.32);
+}
+
+.art img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .panel {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 48px 32px;
+  padding: 44px 32px;
 }
 
-.formCard {
-  width: min(430px, 100%);
+.card {
+  width: min(440px, 100%);
+  padding: 28px 28px 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 22px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
 }
 
 .backLink {
-  display: inline-block;
-  margin-bottom: 20px;
-  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
+  padding: 4px 0;
+  font-size: 0.88rem;
   font-weight: 600;
   text-decoration: none;
   color: var(--color-muted);
@@ -63,84 +168,199 @@
 }
 
 .title {
-  font-size: 1.75rem;
-  letter-spacing: -0.02em;
   margin-bottom: 6px;
+  font-size: 1.7rem;
+  letter-spacing: -0.02em;
 }
 
 .subtitle {
+  margin-bottom: 22px;
+  font-size: 0.94rem;
   color: var(--color-muted);
-  margin-bottom: 24px;
-  font-size: 0.95rem;
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nameRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.inputWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.inputIcon {
+  position: absolute;
+  left: 13px;
+  display: flex;
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+.inputPad {
+  padding-left: 40px;
+}
+
+.inputPass {
+  padding-right: 68px;
+}
+
+.eyeBtn {
+  position: absolute;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 54px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-primary-dark);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.eyeBtn:hover {
+  background: var(--color-blue-soft);
+}
+
+.hint {
+  font-size: 0.78rem;
+  color: var(--color-muted);
+}
+
+.groupTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.groupTitle::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
 }
 
 .submit {
   width: 100%;
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .footerText {
-  margin-top: 20px;
+  margin: 18px 0 0;
   font-size: 0.92rem;
-  color: var(--color-muted);
   text-align: center;
+  color: var(--color-muted);
 }
 
 .footerText a {
   font-weight: 600;
 }
 
+/* Phones and tablets: the blue panel becomes the full page background, the
+   card sits centered on it, and only the brand stays at the top. */
 @media (max-width: 1024px) {
   .page {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
+    position: relative;
+    display: block;
+    overflow: hidden;
+    min-height: 100vh;
+    background: linear-gradient(155deg, #2c4566 0%, var(--color-primary-dark) 46%, var(--color-primary) 100%);
   }
 
   .aside {
-    padding: 28px 24px;
-    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    position: absolute;
+    inset: 0;
+    display: block;
+    align-items: flex-start;
+    padding: 0;
+    border-radius: 0;
+    background: none;
   }
 
-  .asideTitle {
-    font-size: clamp(1.35rem, 3.5vw, 1.8rem);
-    margin-bottom: 8px;
+  .asideInner {
+    max-width: none;
+    gap: 0;
+    padding: 20px 20px 0;
   }
 
-  .asideText {
-    font-size: 0.94rem;
-  }
-
-  .asideNote {
-    margin-top: 16px;
-    padding-top: 12px;
-    font-size: 0.84rem;
+  .asideTitle,
+  .asideText,
+  .chips,
+  .art {
+    display: none;
   }
 
   .panel {
-    padding: 32px 20px 44px;
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin-top: 0;
+    padding: 96px 18px 36px;
+  }
+
+  .card {
+    width: min(460px, 100%);
+    padding: 24px 22px 22px;
+    border-radius: 20px;
   }
 }
 
 @media (max-width: 600px) {
-  .aside {
-    padding: 22px 18px;
+  .brandMark {
+    width: 34px;
+    height: 34px;
   }
 
-  .asideNote {
-    display: none;
+  .asideInner {
+    padding: 16px 16px 0;
   }
 
-  .formCard {
-    padding: 20px;
+  .panel {
+    padding: 84px 16px 28px;
+  }
+
+  .card {
+    padding: 20px 16px 18px;
   }
 
   .title {
     font-size: 1.5rem;
+  }
+
+  .subtitle {
+    margin-bottom: 18px;
   }
 }

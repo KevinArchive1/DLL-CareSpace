@@ -98,6 +98,11 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
     ),
+    "DEFAULT_THROTTLE_RATES": {
+        "login": "10/min",
+        "register": "5/hour",
+        "password_reset": "5/hour",
+    },
 }
 
 SIMPLE_JWT = {
@@ -108,6 +113,32 @@ SIMPLE_JWT = {
 }
 
 BOOKING_WINDOW_DAYS = int(os.environ.get("BOOKING_WINDOW_DAYS", "60"))
+
+# Base address of the website. Reset emails use it to build their link.
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "")
+
+# Email. Set EMAIL_HOST to send real mail (for example smtp.gmail.com).
+# With no EMAIL_HOST, the console backend prints the message in the terminal.
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "465" if os.environ.get("EMAIL_USE_SSL", "").lower() == "true" else "587"))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_SSL = os.environ.get("EMAIL_USE_SSL", "false").lower() == "true"
+EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "false" if EMAIL_USE_SSL else "true").lower() == "true"
+EMAIL_TIMEOUT = 20
+EMAIL_BACKEND = os.environ.get(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.smtp.EmailBackend"
+    if EMAIL_HOST
+    else "django.core.mail.backends.console.EmailBackend",
+)
+
+# Gmail rejects a sender that is not the login account. Use that account here.
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL") or (
+    f"DLL CareSpace <{EMAIL_HOST_USER}>"
+    if EMAIL_HOST_USER
+    else "DLL CareSpace <no-reply@dllcarespace.local>"
+)
 
 CORS_ALLOWED_ORIGINS = [
     origin.strip()

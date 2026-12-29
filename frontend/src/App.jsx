@@ -3,11 +3,14 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-route
 import DashboardLayout from "./components/DashboardLayout";
 import Layout from "./components/Layout";
 import PenguinCursor from "./components/PenguinCursor";
-import PenguinTap from "./components/PenguinTap";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
 import LoginPage from "./pages/auth/LoginPage";
+import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
 import RegisterPage from "./pages/auth/RegisterPage";
+import StaffLoginPage from "./pages/auth/StaffLoginPage";
+import ChangePasswordPage from "./pages/account/ChangePasswordPage";
 import ChatPage from "./pages/chat/ChatPage";
 import ConsultantDashboard from "./pages/consultant/ConsultantDashboard";
 import HomePage from "./pages/public/HomePage";
@@ -71,7 +74,6 @@ function PublicSite() {
   return (
     <>
       <PenguinCursor enabled={penguinOn} />
-      <PenguinTap enabled={penguinOn} />
       <Layout penguinOn={penguinOn} onTogglePenguin={() => setPenguinOn((prev) => !prev)}>
         <HomePage onOpenBooking={openBooking} />
       </Layout>
@@ -87,6 +89,9 @@ export default function App() {
           <Route path="/" element={<PublicSite />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/staff/login" element={<StaffLoginPage />} />
           <Route
             path="/dashboard"
             element={
@@ -100,6 +105,14 @@ export default function App() {
             element={
               <ProtectedRoute roles={["student"]}>
                 <BookAppointmentPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/account/password"
+            element={
+              <ProtectedRoute roles={["student", "consultant"]}>
+                <ChangePasswordPage />
               </ProtectedRoute>
             }
           />

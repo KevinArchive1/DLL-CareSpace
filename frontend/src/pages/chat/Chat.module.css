@@ -88,6 +88,51 @@
   word-break: break-word;
 }
 
+.suggestions {
+  padding: 12px 22px 0;
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-border);
+}
+
+.suggestionsLabel {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  margin-bottom: 8px;
+}
+
+.suggestionList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.suggestionChip {
+  font: inherit;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  text-align: left;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.suggestionChip:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.suggestionChip:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .composer {
   display: flex;
   gap: 10px;
@@ -135,6 +180,7 @@
   .chatHead,
   .messages,
   .composer,
+  .suggestions,
   .lockedBar {
     padding-inline: 14px;
   }

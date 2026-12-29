@@ -1,0 +1,45 @@
+.fieldset {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.fieldset legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.reasons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.reason {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.reason input {
+  accent-color: #b45050;
+  flex: none;
+}
+
+.reasonActive {
+  border-color: #d98b8b;
+  background: #fdf1f1;
+}
+
+.count {
+  align-self: flex-end;
+  font-size: 0.78rem;
+  color: var(--color-muted);
+}
