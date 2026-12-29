@@ -6,8 +6,10 @@ import ConfirmDialog from "../../components/ConfirmDialog";
 import DeclineDialog from "../../components/DeclineDialog";
 import Icon from "../../components/Icon";
 import NotificationsPanel from "../../components/NotificationsPanel";
+import Pagination from "../../components/Pagination";
 import { useAuth } from "../../context/AuthContext";
 import useLiveData from "../../hooks/useLiveData";
+import usePagination from "../../hooks/usePagination";
 import ui from "../../styles/ui.module.css";
 import {
   buildTimeSlots,
@@ -197,6 +199,10 @@ export default function ConsultantDashboard() {
   const upcoming = appointments.filter((a) => a.status === "confirmed");
   const completed = appointments.filter((a) => a.status === "completed");
   const history = appointments.filter((a) => a.status === "cancelled" || a.status === "completed");
+  const pendingPager = usePagination(pending, 5);
+  const upcomingPager = usePagination(upcoming, 5);
+  const historyPager = usePagination(history, 5);
+  const blocksPager = usePagination(blocks, 5);
 
   return (
     <div>
@@ -266,7 +272,7 @@ export default function ConsultantDashboard() {
               </div>
             ) : (
               <div className={dashboard.appointmentList}>
-                {pending.map((appointment) => (
+                {pendingPager.pageItems.map((appointment) => (
                   <AppointmentCard
                     key={appointment.id}
                     appointment={appointment}
@@ -277,6 +283,14 @@ export default function ConsultantDashboard() {
                 ))}
               </div>
             )}
+            <Pagination
+              label="Pending requests pagination"
+              page={pendingPager.page}
+              pageCount={pendingPager.pageCount}
+              pageSize={pendingPager.pageSize}
+              totalItems={pendingPager.totalItems}
+              onPageChange={pendingPager.setPage}
+            />
           </section>
 
           <section className={`${ui.card} ${dashboard.sectionCard}`}>
@@ -290,7 +304,7 @@ export default function ConsultantDashboard() {
               </div>
             ) : (
               <div className={dashboard.appointmentList}>
-                {upcoming.map((appointment) => (
+                {upcomingPager.pageItems.map((appointment) => (
                   <AppointmentCard
                     key={appointment.id}
                     appointment={appointment}
@@ -301,6 +315,14 @@ export default function ConsultantDashboard() {
                 ))}
               </div>
             )}
+            <Pagination
+              label="Confirmed appointments pagination"
+              page={upcomingPager.page}
+              pageCount={upcomingPager.pageCount}
+              pageSize={upcomingPager.pageSize}
+              totalItems={upcomingPager.totalItems}
+              onPageChange={upcomingPager.setPage}
+            />
           </section>
 
           {history.length > 0 && (
@@ -309,7 +331,7 @@ export default function ConsultantDashboard() {
                 History <span className={dashboard.countPill}>{history.length}</span>
               </h2>
               <div className={dashboard.appointmentList}>
-                {history.map((appointment) => (
+                {historyPager.pageItems.map((appointment) => (
                   <AppointmentCard
                     key={appointment.id}
                     appointment={appointment}
@@ -319,6 +341,14 @@ export default function ConsultantDashboard() {
                   />
                 ))}
               </div>
+              <Pagination
+                label="Appointment history pagination"
+                page={historyPager.page}
+                pageCount={historyPager.pageCount}
+                pageSize={historyPager.pageSize}
+                totalItems={historyPager.totalItems}
+                onPageChange={historyPager.setPage}
+              />
             </section>
           )}
         </div>
@@ -407,7 +437,7 @@ export default function ConsultantDashboard() {
               </div>
             ) : (
               <ul className={dashboard.blockedList}>
-                {blocks.map((block) => (
+                {blocksPager.pageItems.map((block) => (
                   <li key={block.id} className={dashboard.blockedItem}>
                     <span>
                       <strong>
@@ -436,6 +466,14 @@ export default function ConsultantDashboard() {
                 ))}
               </ul>
             )}
+            <Pagination
+              label="Blocked times pagination"
+              page={blocksPager.page}
+              pageCount={blocksPager.pageCount}
+              pageSize={blocksPager.pageSize}
+              totalItems={blocksPager.totalItems}
+              onPageChange={blocksPager.setPage}
+            />
           </section>
         </div>
       </div>

@@ -2,7 +2,9 @@ import { useCallback, useRef, useState } from "react";
 import { adminApi, bookingApi } from "../../api/client";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import Icon from "../../components/Icon";
+import Pagination from "../../components/Pagination";
 import useLiveData from "../../hooks/useLiveData";
+import usePagination from "../../hooks/usePagination";
 import { useAuth } from "../../context/AuthContext";
 import { COURSES } from "../../data/courses";
 import ui from "../../styles/ui.module.css";
@@ -187,6 +189,11 @@ export default function AdminDashboard() {
         )
       )
     : appointments;
+
+  const accountPager = usePagination(visibleAccounts, 5, `${roleFilter}|${accountQuery}`);
+  const passwordPager = usePagination(passwordRequests, 5);
+  const activityPager = usePagination(activity, 5);
+  const visitPager = usePagination(visibleAppointments, 5, `${statusFilter}|${visitQuery}`);
 
   // Requests that waited more than a day. The admin answers these first.
   const lateRequests = summaryAppointments.filter(
@@ -561,7 +568,7 @@ export default function AdminDashboard() {
                 </tr>
               </thead>
               <tbody>
-                {visibleAccounts.map((account) => (
+                {accountPager.pageItems.map((account) => (
                   <tr
                     key={account.id}
                     className={account.email ? undefined : styles.rowNoEmail}
@@ -655,6 +662,14 @@ export default function AdminDashboard() {
               </div>
             )}
           </div>
+          <Pagination
+            label="Accounts pagination"
+            page={accountPager.page}
+            pageCount={accountPager.pageCount}
+            pageSize={accountPager.pageSize}
+            totalItems={accountPager.totalItems}
+            onPageChange={accountPager.setPage}
+          />
         </section>
 
         <section className={`${ui.card} ${dashboard.sectionCard}`}>
@@ -683,7 +698,7 @@ export default function AdminDashboard() {
                 </tr>
               </thead>
               <tbody>
-                {passwordRequests.map((item) => (
+                {passwordPager.pageItems.map((item) => (
                   <tr key={item.id}>
                     <td data-label="Person">
                       {item.display_name || item.username}
@@ -745,6 +760,14 @@ export default function AdminDashboard() {
               </div>
             )}
           </div>
+          <Pagination
+            label="Password requests pagination"
+            page={passwordPager.page}
+            pageCount={passwordPager.pageCount}
+            pageSize={passwordPager.pageSize}
+            totalItems={passwordPager.totalItems}
+            onPageChange={passwordPager.setPage}
+          />
         </section>
 
         <section className={`${ui.card} ${dashboard.sectionCard}`}>
@@ -867,7 +890,7 @@ export default function AdminDashboard() {
             <p className={ui.empty}>No admin changes yet.</p>
           ) : (
             <ul className={styles.activityList}>
-              {activity.map((entry) => (
+              {activityPager.pageItems.map((entry) => (
                 <li key={entry.id} className={styles.activityItem}>
                   <div className={styles.activityHead}>
                     <span className={styles.activityAction}>
@@ -887,7 +910,15 @@ export default function AdminDashboard() {
               ))}
             </ul>
           )}
-          <p className={ui.muted}>
+          <Pagination
+            label="Admin activity pagination"
+            page={activityPager.page}
+            pageCount={activityPager.pageCount}
+            pageSize={activityPager.pageSize}
+            totalItems={activityPager.totalItems}
+            onPageChange={activityPager.setPage}
+          />
+          <p className={`${ui.muted} ${styles.pagerNote}`}>
             Every account change and every office hour change is kept here.
           </p>
         </section>
@@ -944,7 +975,7 @@ export default function AdminDashboard() {
                 </tr>
               </thead>
               <tbody>
-                {visibleAppointments.map((appointment) => (
+                {visitPager.pageItems.map((appointment) => (
                   <tr key={appointment.id}>
                     <td data-label="Student">{appointment.student_name}</td>
                     <td data-label="Consultant">{appointment.consultant_name}</td>
@@ -979,7 +1010,15 @@ export default function AdminDashboard() {
               </div>
             )}
           </div>
-          <p className={ui.muted}>
+          <Pagination
+            label="Appointments overview pagination"
+            page={visitPager.page}
+            pageCount={visitPager.pageCount}
+            pageSize={visitPager.pageSize}
+            totalItems={visitPager.totalItems}
+            onPageChange={visitPager.setPage}
+          />
+          <p className={`${ui.muted} ${styles.pagerNote}`}>
             Admin view is read-only. Only the assigned student and consultant can act on or chat
             in an appointment.
           </p>

@@ -4,8 +4,10 @@ import { bookingApi } from "../../api/client";
 import AppointmentCard from "../../components/AppointmentCard";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import NotificationsPanel from "../../components/NotificationsPanel";
+import Pagination from "../../components/Pagination";
 import { useAuth } from "../../context/AuthContext";
 import useLiveData from "../../hooks/useLiveData";
+import usePagination from "../../hooks/usePagination";
 import ui from "../../styles/ui.module.css";
 import { formatDateTime } from "../../utils/format";
 import dashboard from "../dashboard/Dashboard.module.css";
@@ -79,6 +81,8 @@ export default function StudentDashboard() {
 
   const active = appointments.filter((a) => a.status === "pending" || a.status === "confirmed");
   const past = appointments.filter((a) => a.status === "cancelled" || a.status === "completed");
+  const activePager = usePagination(active, 5);
+  const pastPager = usePagination(past, 5);
 
   return (
     <div>
@@ -120,7 +124,7 @@ export default function StudentDashboard() {
               </p>
             ) : (
               <div className={dashboard.appointmentList}>
-                {active.map((appointment) => (
+                {activePager.pageItems.map((appointment) => (
                   <AppointmentCard
                     key={appointment.id}
                     appointment={appointment}
@@ -131,13 +135,21 @@ export default function StudentDashboard() {
                 ))}
               </div>
             )}
+            <Pagination
+              label="Upcoming and pending appointments pagination"
+              page={activePager.page}
+              pageCount={activePager.pageCount}
+              pageSize={activePager.pageSize}
+              totalItems={activePager.totalItems}
+              onPageChange={activePager.setPage}
+            />
           </section>
 
           {past.length > 0 && (
             <section className={`${ui.card} ${dashboard.sectionCard}`}>
               <h2 className={dashboard.sectionTitle}>History</h2>
               <div className={dashboard.appointmentList}>
-                {past.map((appointment) => (
+                {pastPager.pageItems.map((appointment) => (
                   <AppointmentCard
                     key={appointment.id}
                     appointment={appointment}
@@ -147,6 +159,14 @@ export default function StudentDashboard() {
                   />
                 ))}
               </div>
+              <Pagination
+                label="Appointment history pagination"
+                page={pastPager.page}
+                pageCount={pastPager.pageCount}
+                pageSize={pastPager.pageSize}
+                totalItems={pastPager.totalItems}
+                onPageChange={pastPager.setPage}
+              />
             </section>
           )}
         </div>
