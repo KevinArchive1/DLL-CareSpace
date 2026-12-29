@@ -551,6 +551,11 @@
   border-color: var(--color-border-warm-card);
 }
 
+:root[data-theme="dark"] .helpCardWarm {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+
 .helpTitle {
   font-size: 1.04rem;
   margin: 14px 0 8px;
