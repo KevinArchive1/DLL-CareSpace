@@ -21,7 +21,7 @@
 .trigger:hover,
 .triggerOpen {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(91, 126, 166, 0.14);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 .avatar {
@@ -34,7 +34,7 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 38, 45, 0.42);
+  background: var(--color-backdrop);
   backdrop-filter: blur(3px);
   z-index: 45;
   animation: fadeIn 0.18s ease;
@@ -47,7 +47,7 @@
   bottom: 0;
   width: min(344px, 88vw);
   background: var(--color-surface);
-  box-shadow: -14px 0 40px rgba(15, 38, 45, 0.16);
+  box-shadow: var(--shadow-drawer);
   z-index: 50;
   display: flex;
   flex-direction: column;
@@ -101,8 +101,8 @@
 .roleChip {
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--color-accent-soft);
-  color: #4f6f57;
+  background: var(--color-success-soft);
+  color: var(--color-success-ink);
   font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -165,12 +165,19 @@
   overflow-wrap: anywhere;
 }
 
+.themeSlot {
+  margin-top: auto;
+  padding-top: 20px;
+  padding-bottom: 18px;
+  flex-shrink: 0;
+}
+
 .drawerFooter {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: auto;
-  padding-top: 20px;
+  margin-top: 0;
+  padding-top: 18px;
   border-top: 1px solid var(--color-border);
 }
 

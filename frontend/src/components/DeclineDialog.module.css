@@ -29,13 +29,13 @@
 }
 
 .reason input {
-  accent-color: #b45050;
+  accent-color: var(--color-danger-accent);
   flex: none;
 }
 
 .reasonActive {
   border-color: #d98b8b;
-  background: #fdf1f1;
+  background: var(--color-danger-soft-alt);
 }
 
 .count {

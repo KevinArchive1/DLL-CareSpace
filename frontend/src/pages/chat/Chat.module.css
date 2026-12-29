@@ -65,7 +65,7 @@
 }
 
 .bubbleMine {
-  background: var(--color-primary);
+  background: var(--color-btn-bg);
   color: #ffffff;
   border-color: var(--color-primary);
 }
@@ -78,6 +78,11 @@
   font-size: 0.75rem;
   opacity: 0.8;
   margin-bottom: 6px;
+}
+
+/* Dark mode: slightly firmer meta text on the blue own-message bubble for WCAG AA. */
+:root[data-theme="dark"] .bubbleMine .bubbleMeta {
+  opacity: 0.95;
 }
 
 .bubbleBody {
@@ -125,7 +130,7 @@
 
 .suggestionChip:hover:not(:disabled) {
   border-color: var(--color-primary);
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 .suggestionChip:disabled {

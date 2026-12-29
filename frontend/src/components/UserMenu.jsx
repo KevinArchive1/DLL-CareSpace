@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import Icon from "./Icon";
+import ThemeSwitcher from "./ThemeSwitcher";
 import ui from "../styles/ui.module.css";
 import styles from "./UserMenu.module.css";
 
@@ -96,6 +97,10 @@ export default function UserMenu({ user, onSignOut }) {
                   </div>
                 )}
               </dl>
+
+              <div className={styles.themeSlot}>
+                <ThemeSwitcher />
+              </div>
 
               <div className={styles.drawerFooter}>
                 {(user?.role === "student" || user?.role === "consultant") && (

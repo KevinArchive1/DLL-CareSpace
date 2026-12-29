@@ -19,7 +19,7 @@
   padding: 4px 11px;
   border-radius: 999px;
   background: var(--color-cream);
-  color: #7a5a2f;
+  color: var(--color-cream-ink);
   font-size: 0.76rem;
   font-weight: 700;
 }

@@ -88,8 +88,8 @@
   padding: 8px 12px;
   border-left: 3px solid #d98b8b;
   border-radius: var(--radius-sm);
-  background: #fdf1f1;
-  color: #8d3535;
+  background: var(--color-danger-soft-alt);
+  color: var(--color-danger-ink-alt);
   font-size: 0.85rem;
   overflow-wrap: anywhere;
 }

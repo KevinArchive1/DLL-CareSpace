@@ -17,10 +17,8 @@
   border-radius: var(--radius-lg);
   overflow: hidden;
   background:
-    radial-gradient(circle at 88% 12%, rgba(215, 176, 138, 0.3), transparent 42%),
-    radial-gradient(circle at 4% 90%, rgba(91, 126, 166, 0.16), transparent 46%),
-    linear-gradient(150deg, #fdf6ea 0%, #f3f7fc 62%, #e8f0f8 100%);
-  border: 1px solid #e9e3da;
+    var(--gradient-hero-card);
+  border: 1px solid var(--color-border-warm);
   box-shadow: var(--shadow);
 }
 
@@ -50,9 +48,9 @@
   margin-bottom: 18px;
   padding: 8px 15px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid #dfe6ef;
-  color: var(--color-primary-dark);
+  background: var(--color-eyebrow-bg);
+  border: 1px solid var(--color-border-slate-soft);
+  color: var(--color-link);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -67,8 +65,8 @@
 }
 
 .heroTitleAccent {
-  color: var(--color-primary-dark);
-  background-image: linear-gradient(transparent 66%, rgba(215, 176, 138, 0.55) 66%);
+  color: var(--color-link);
+  background-image: var(--hero-underline-bg);
   padding-bottom: 2px;
 }
 
@@ -102,7 +100,7 @@
 }
 
 .heroArtButton:focus-visible {
-  outline: 3px solid var(--color-primary);
+  outline: 3px solid var(--color-focus-outline);
   outline-offset: 4px;
 }
 
@@ -178,7 +176,7 @@
 .tone_blue {
   background: #eef4fb;
   border-color: #d3e1f0;
-  color: var(--color-primary-dark);
+  color: #3f648f;
 }
 
 .tone_sage {
@@ -188,7 +186,7 @@
 }
 
 .tone_cream {
-  background: var(--color-cream-soft);
+  background: #fdf8f1;
   border-color: #e6dbc6;
   color: #7a5a2f;
 }
@@ -329,6 +327,24 @@
   height: 40px;
   object-fit: contain;
   flex-shrink: 0;
+  box-sizing: border-box;
+  padding: var(--tool-logo-pad, 0px);
+  border: var(--tool-logo-bw, 0px) solid var(--tool-logo-bc, var(--color-ink));
+  border-radius: var(--tool-logo-radius, 0px);
+  background-color: var(--tool-logo-bg, transparent);
+}
+
+:root[data-theme="dark"] .toolLogoChatgpt {
+  --tool-logo-bg: #ffffff;
+  --tool-logo-pad: 3px;
+  --tool-logo-radius: 10px;
+}
+
+:root[data-theme="dark"] .toolLogoCharacterai,
+:root[data-theme="dark"] .toolLogoPerplexity {
+  --tool-logo-bw: 1px;
+  --tool-logo-bc: rgba(255, 255, 255, 0.2);
+  --tool-logo-radius: 10px;
 }
 
 .toolInitial {
@@ -336,7 +352,7 @@
   height: 40px;
   border-radius: 12px;
   background: var(--color-accent-soft);
-  color: var(--color-primary-dark);
+  color: var(--color-warm-tile-ink);
   display: grid;
   place-items: center;
   font-weight: 700;
@@ -362,7 +378,7 @@
 
 .toolArrow {
   margin-left: auto;
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 .supportSection {
@@ -426,7 +442,7 @@
   padding: 30px;
   border-radius: var(--radius-lg);
   background: var(--color-cream-soft);
-  border: 1px solid #f0e4d2;
+  border: 1px solid var(--color-border-cream);
   box-shadow: var(--shadow-soft);
   overflow: hidden;
 }
@@ -459,7 +475,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #a97f57;
+  color: var(--color-reminder-eyebrow);
 }
 
 .iconTile {
@@ -469,7 +485,7 @@
   display: grid;
   place-items: center;
   background: var(--color-accent-soft);
-  color: var(--color-primary-dark);
+  color: var(--color-warm-tile-ink);
   flex-shrink: 0;
 }
 
@@ -507,7 +523,7 @@
 }
 
 .checkIcon {
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   margin-top: 3px;
 }
 
@@ -532,7 +548,7 @@
 
 .helpCardWarm {
   background: var(--color-cream-soft);
-  border-color: #ecdcc8;
+  border-color: var(--color-border-warm-card);
 }
 
 .helpTitle {
@@ -557,7 +573,7 @@
   padding: 30px 34px;
   border-radius: var(--radius-lg);
   background: var(--color-blue-soft);
-  border: 1px solid #dfe6ef;
+  border: 1px solid var(--color-border-slate-soft);
 }
 
 .aboutArt {

@@ -51,7 +51,7 @@
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--color-blue-soft);
-  color: var(--color-primary-dark);
+  color: var(--color-link);
   font-size: 0.76rem;
   font-weight: 700;
   text-transform: capitalize;
@@ -59,27 +59,27 @@
 
 .roleStudent {
   background: var(--color-blue-soft);
-  color: var(--color-primary-dark);
+  color: var(--color-link);
 }
 
 .roleConsultant {
   background: var(--color-cream);
-  color: #7a5a2f;
+  color: var(--color-cream-ink);
 }
 
 .roleAdmin {
-  background: #eae6f7;
-  color: #51418a;
+  background: var(--color-purple-soft);
+  color: var(--color-purple-ink);
 }
 
 .activeTag {
-  background: #e6f1ea;
-  color: #40694d;
+  background: var(--color-sage-soft);
+  color: var(--color-sage-ink);
 }
 
 .inactiveTag {
-  background: #f8e8e8;
-  color: #9a4040;
+  background: var(--color-danger-soft);
+  color: var(--color-danger-ink);
 }
 
 .dash {
@@ -88,15 +88,15 @@
 
 /* A reset link cannot arrive without an email on the account. */
 .rowNoEmail {
-  background: #fdf6f6;
+  background: var(--color-row-no-email);
 }
 
 .emailMissing {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #f8e8e8;
-  color: #9a4040;
+  background: var(--color-danger-soft);
+  color: var(--color-danger-ink);
   font-size: 0.76rem;
   font-weight: 700;
   white-space: nowrap;
@@ -108,10 +108,10 @@
   gap: 9px;
   margin: 0 0 16px;
   padding: 12px 14px;
-  border: 1px solid #d7e3ef;
+  border: 1px solid var(--color-border-blue);
   border-radius: var(--radius-sm);
   background: var(--color-blue-soft);
-  color: var(--color-primary-dark);
+  color: var(--color-link);
   font-size: 0.88rem;
   line-height: 1.5;
 }
@@ -135,7 +135,7 @@
 
 .breakBox {
   padding: 14px;
-  border: 1px dashed #d9d2c6;
+  border: 1px dashed var(--color-border-dashed);
   border-radius: var(--radius-sm);
   background: var(--color-cream-soft);
 }
@@ -153,7 +153,7 @@
 .breakToggle input {
   width: 17px;
   height: 17px;
-  accent-color: var(--color-primary);
+  accent-color: var(--color-btn-bg);
   cursor: pointer;
 }
 
@@ -175,7 +175,7 @@
 }
 
 .waitingLate {
-  color: #9a4040;
+  color: var(--color-danger-ink);
   font-weight: 700;
 }
 
@@ -217,7 +217,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--color-blue-soft);
-  color: var(--color-primary-dark);
+  color: var(--color-link);
   overflow-wrap: anywhere;
 }
 

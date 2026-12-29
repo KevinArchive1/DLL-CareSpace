@@ -4,7 +4,17 @@ import Icon from "../../components/Icon";
 import ui from "../../styles/ui.module.css";
 import styles from "./public.module.css";
 
+const TOOL_LOGO_MODIFIER = {
+  ChatGPT: "toolLogoChatgpt",
+  "Character.AI": "toolLogoCharacterai",
+  Perplexity: "toolLogoPerplexity",
+};
+
 function ToolItem({ tool }) {
+  const logoClass = TOOL_LOGO_MODIFIER[tool.name]
+    ? `${styles.toolLogo} ${styles[TOOL_LOGO_MODIFIER[tool.name]]}`
+    : styles.toolLogo;
+
   return (
     <a
       className={styles.toolItem}
@@ -13,7 +23,7 @@ function ToolItem({ tool }) {
       rel="noopener noreferrer"
     >
       {tool.logo ? (
-        <img className={styles.toolLogo} src={tool.logo} alt="" width="40" height="40" />
+        <img className={logoClass} src={tool.logo} alt="" width="40" height="40" />
       ) : (
         <span className={styles.toolInitial} aria-hidden="true">
           {tool.name.charAt(0)}

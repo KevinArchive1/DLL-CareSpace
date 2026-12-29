@@ -164,7 +164,7 @@
 }
 
 .backLink:hover {
-  color: var(--color-primary-dark);
+  color: var(--color-link);
 }
 
 .title {
@@ -237,7 +237,7 @@
   border: 1px solid transparent;
   border-radius: 10px;
   background: transparent;
-  color: var(--color-primary-dark);
+  color: var(--color-link);
   font: inherit;
   font-size: 0.78rem;
   font-weight: 700;

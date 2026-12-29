@@ -22,20 +22,20 @@
 }
 
 .on {
-  color: var(--color-primary-dark);
+  color: var(--color-link);
   background: var(--color-blue-soft);
-  border-color: #cfddea;
+  border-color: var(--color-toggle-on-border);
 }
 
 .penguin {
   width: 20px;
   height: 20px;
-  fill: var(--color-ink);
+  fill: var(--penguin-toggle-body);
   flex-shrink: 0;
 }
 
 .on .penguin {
-  fill: var(--color-primary-dark);
+  fill: var(--penguin-toggle-body-on);
 }
 
 .belly {
@@ -43,11 +43,11 @@
 }
 
 .eye {
-  fill: var(--color-ink);
+  fill: var(--penguin-toggle-eye);
 }
 
 .on .eye {
-  fill: var(--color-primary-dark);
+  fill: var(--penguin-toggle-eye-on);
 }
 
 .beak {
@@ -59,13 +59,13 @@
   width: 28px;
   height: 16px;
   border-radius: 999px;
-  background: #d9d3ca;
+  background: var(--color-toggle-track-off);
   flex-shrink: 0;
   transition: background-color 0.18s ease;
 }
 
 .on .track {
-  background: var(--color-primary);
+  background: var(--color-btn-bg);
 }
 
 .knob {

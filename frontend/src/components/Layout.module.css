@@ -8,7 +8,7 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(255, 255, 255, 0.94);
+  background: var(--color-header-bg);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--color-border);
 }
@@ -66,7 +66,7 @@
 }
 
 .navLink:hover {
-  color: var(--color-primary-dark);
+  color: var(--color-link);
 }
 
 .headerActions {
@@ -138,7 +138,7 @@
 }
 
 .footerLink:hover {
-  color: var(--color-primary-dark);
+  color: var(--color-link);
 }
 
 .footerNote {

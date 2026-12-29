@@ -1,5 +1,8 @@
 /* Design tokens and base resets only. All component styles live in *.module.css files. */
 :root {
+  color-scheme: light;
+
+  /* Core palette (exact light values) */
   --color-bg: #fbf8f4;
   --color-surface: #ffffff;
   --color-ink: #2f3652;
@@ -17,9 +20,222 @@
   --radius-sm: 12px;
   --shadow: 0 14px 36px rgba(47, 54, 82, 0.08);
   --shadow-soft: 0 6px 18px rgba(47, 54, 82, 0.06);
+
+  /* Blue text and button fills */
+  --color-link: #3f648f;
+  --color-primary-ink: #5b7ea6;
+  --color-btn-bg: #5b7ea6;
+  --color-btn-bg-hover: #3f648f;
+  --shadow-btn: 0 8px 20px rgba(91, 126, 166, 0.24);
+
+  /* Status and badge pairs */
+  --color-success-soft: #fbf1e6;
+  --color-success-ink: #4f6f57;
+  --color-success-border: #d8e6d8;
+  --color-success-bar: var(--color-accent);
+  --color-sage-soft: #e6f1ea;
+  --color-sage-ink: #40694d;
+  --color-sage-border: #cfe3d5;
+  --color-step-done-bg: #e9f2ec;
+  --color-status-open-ink: #3f6a4d;
+  --color-step-done-num-bg: #7ba98c;
+  --color-danger-soft: #f8e8e8;
+  --color-danger-ink: #9a4040;
+  --color-danger-border: #f2d2d2;
+  --color-danger-soft-alt: #fdf1f1;
+  --color-danger-ink-alt: #8d3535;
+  --color-danger-accent: #b45050;
+  --color-row-no-email: #fdf6f6;
+  --color-purple-soft: #eae6f7;
+  --color-purple-ink: #51418a;
+  --color-cream-ink: #7a5a2f;
+  --color-cream-ink-alt: #8a6537;
+  --color-navy-soft: #e8edf6;
+  --color-navy-ink: #2b3f63;
+  --color-warm-tile-ink: #3f648f;
+
+  /* Form controls and focus */
+  --color-input-bg: #ffffff;
+  --color-input-border: #e6e0d8;
+  --color-input-focus-border: #5b7ea6;
+  --color-placeholder: #757575;
+  --color-focus-ring: rgba(91, 126, 166, 0.14);
+  --color-focus-outline: #5b7ea6;
+  --color-checkbox-accent: auto;
+
+  /* Extra border tints */
+  --color-border-blue: #d7e3ef;
+  --color-border-blue-hover: #c9d8e8;
+  --color-border-blue-strong: #c7d8ea;
+  --color-border-slate-soft: #dfe6ef;
+  --color-border-warm: #e9e3da;
+  --color-border-cream: #f0e4d2;
+  --color-border-warm-card: #ecdcc8;
+  --color-border-staff: #ddd8cf;
+  --color-border-dashed: #d9d2c6;
+  --color-toggle-on-border: #cfddea;
+  --color-toggle-track-off: #d9d3ca;
+
+  /* Headers, overlays, drawers, dialogs */
+  --color-header-bg: rgba(255, 255, 255, 0.94);
+  --gradient-header: linear-gradient(180deg, #ffffff, #fdfbf8);
+  --shadow-header: 0 4px 16px rgba(47, 54, 82, 0.04);
+  --color-overlay: rgba(23, 39, 58, 0.52);
+  --shadow-dialog: 0 24px 60px rgba(23, 39, 58, 0.28);
+  --color-backdrop: rgba(15, 38, 45, 0.42);
+  --shadow-drawer: -14px 0 40px rgba(15, 38, 45, 0.16);
+  --color-danger-btn-border: #a34545;
+  --shadow-danger-btn: 0 8px 20px rgba(180, 80, 80, 0.22);
+
+  /* Public, booking, and staff surfaces */
+  --gradient-hero-card: radial-gradient(circle at 88% 12%, rgba(215, 176, 138, 0.3), transparent 42%), radial-gradient(circle at 4% 90%, rgba(91, 126, 166, 0.16), transparent 46%), linear-gradient(150deg, #fdf6ea 0%, #f3f7fc 62%, #e8f0f8 100%);
+  --color-eyebrow-bg: rgba(255, 255, 255, 0.9);
+  --hero-underline-bg: linear-gradient(transparent 66%, rgba(215, 176, 138, 0.55) 66%);
+  --color-reminder-eyebrow: #a97f57;
+  --gradient-info-card: linear-gradient(160deg, #eef4f9, #fbf1e6);
+  --color-hours-chip-bg: rgba(255, 255, 255, 0.72);
+  --color-hours-chip-border: rgba(122, 90, 47, 0.18);
+  --color-disabled-bg: #f8f4ee;
+  --color-disabled-border: #eee7dd;
+  --color-disabled-ink: #a9a6a0;
+  --color-dot-open-bg: #dceadf;
+  --color-dot-open-border: #a9c9b2;
+  --color-dot-booked-bg: #f2dede;
+  --color-dot-booked-border: #dfb4b4;
+  --color-dot-break-bg: var(--color-cream);
+  --shadow-slot-selected: 0 8px 18px rgba(91, 126, 166, 0.28);
+  --color-staff-page-bg: #f4f2ee;
+  --color-submit-bg: #1f2a44;
+  --color-submit-bg-hover: #2b3f63;
+  --shadow-staff-card: 0 18px 40px rgba(31, 42, 68, 0.14);
+  --shadow-submit: 0 8px 20px rgba(31, 42, 68, 0.26);
+
+  /* Penguin tokens */
+  --penguin-ink: #2f3652;
+  --penguin-zzz: #3f648f;
+  --penguin-filter: none;
+  --penguin-sparkle-fill: #000000;
+  --penguin-sweat-fill: #000000;
+  --penguin-busy-stroke: #2f6f5e;
+  --penguin-toggle-body: #2f3652;
+  --penguin-toggle-body-on: #3f648f;
+  --penguin-toggle-eye: #2f3652;
+  --penguin-toggle-eye-on: #3f648f;
+
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   color: var(--color-ink);
   background: var(--color-bg);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* --color-primary and --color-primary-dark stay fixed so blue panels and brand gradients never flip. */
+  --color-bg: #131a28;
+  --color-surface: #1c2638;
+  --color-ink: #edf1f8;
+  --color-muted: #a3aec2;
+  --color-blue-soft: #1e2c40;
+  --color-cream: #33291c;
+  --color-cream-soft: #24211e;
+  --color-accent-soft: #2a2623;
+  --color-border: #2d3a50;
+  --shadow: 0 14px 36px rgba(0, 0, 0, 0.32);
+  --shadow-soft: 0 6px 18px rgba(0, 0, 0, 0.24);
+
+  --color-link: #9cc0ea;
+  --color-primary-ink: #8ab4e3;
+  --color-btn-bg: #4370a4;
+  --color-btn-bg-hover: #3a628f;
+  --shadow-btn: 0 8px 20px rgba(0, 0, 0, 0.35);
+
+  --color-success-soft: #1c3128;
+  --color-success-ink: #8fd6a8;
+  --color-success-border: #2d5942;
+  --color-success-bar: #5ea87c;
+  --color-sage-soft: #1d3329;
+  --color-sage-ink: #93d5a9;
+  --color-sage-border: #2e5a44;
+  --color-step-done-bg: #1d3329;
+  --color-status-open-ink: #93d5a9;
+  --color-step-done-num-bg: #356b4c;
+  --color-danger-soft: #382228;
+  --color-danger-ink: #f2a3a3;
+  --color-danger-border: #5b2e36;
+  --color-danger-soft-alt: #362025;
+  --color-danger-ink-alt: #f2a3a3;
+  --color-danger-accent: #e06c6c;
+  --color-row-no-email: #2a1f26;
+  --color-purple-soft: #28223d;
+  --color-purple-ink: #c4b5fd;
+  --color-cream-ink: #ecc27e;
+  --color-cream-ink-alt: #ecc27e;
+  --color-navy-soft: #223149;
+  --color-navy-ink: #9cc0ea;
+  --color-warm-tile-ink: #e8c39e;
+
+  --color-input-bg: #151d2b;
+  --color-input-border: #33425b;
+  --color-input-focus-border: #7ea6d4;
+  --color-placeholder: #8d99b0;
+  --color-focus-ring: rgba(126, 164, 209, 0.26);
+  --color-focus-outline: #7ea6d4;
+  --color-checkbox-accent: #4370a4;
+
+  --color-border-blue: #314564;
+  --color-border-blue-hover: #3e587e;
+  --color-border-blue-strong: #3e587e;
+  --color-border-slate-soft: #2c3d57;
+  --color-border-warm: #2d3a50;
+  --color-border-cream: #3d352b;
+  --color-border-warm-card: #45392c;
+  --color-border-staff: #33425b;
+  --color-border-dashed: #3f4d66;
+  --color-toggle-on-border: #3b5578;
+  --color-toggle-track-off: #3a475e;
+
+  --color-header-bg: rgba(24, 33, 50, 0.92);
+  --gradient-header: linear-gradient(180deg, #1c2638, #182132);
+  --shadow-header: 0 4px 16px rgba(0, 0, 0, 0.28);
+  --color-overlay: rgba(4, 9, 18, 0.66);
+  --shadow-dialog: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --color-backdrop: rgba(4, 9, 18, 0.6);
+  --shadow-drawer: -14px 0 40px rgba(0, 0, 0, 0.5), 0 0 0 1px #2d3a50;
+  --color-danger-btn-border: #d97878;
+  --shadow-danger-btn: 0 8px 20px rgba(0, 0, 0, 0.4);
+
+  --gradient-hero-card: radial-gradient(circle at 88% 12%, rgba(215, 176, 138, 0.12), transparent 42%), radial-gradient(circle at 4% 90%, rgba(91, 126, 166, 0.18), transparent 46%), linear-gradient(150deg, #1b2538 0%, #1c2739 62%, #1e2d44 100%);
+  --color-eyebrow-bg: rgba(28, 38, 56, 0.88);
+  --hero-underline-bg: linear-gradient(transparent 66%, rgba(215, 176, 138, 0.28) 66%);
+  --color-reminder-eyebrow: #e8b98a;
+  --gradient-info-card: linear-gradient(160deg, #1e2c40, #273447);
+  --color-hours-chip-bg: rgba(236, 194, 126, 0.1);
+  --color-hours-chip-border: rgba(236, 194, 126, 0.28);
+  --color-disabled-bg: #192130;
+  --color-disabled-border: #232e40;
+  --color-disabled-ink: #7b879c;
+  --color-dot-open-bg: #3d7a56;
+  --color-dot-open-border: #79b992;
+  --color-dot-booked-bg: #8f4242;
+  --color-dot-booked-border: #d97c7c;
+  --color-dot-break-bg: #b9853e;
+  --shadow-slot-selected: 0 8px 18px rgba(0, 0, 0, 0.35);
+  --color-staff-page-bg: #131a28;
+  --color-submit-bg: #4370a4;
+  --color-submit-bg-hover: #3a628f;
+  --shadow-staff-card: 0 18px 40px rgba(0, 0, 0, 0.42);
+  --shadow-submit: 0 8px 20px rgba(0, 0, 0, 0.38);
+
+  --penguin-ink: #1b2136;
+  --penguin-zzz: #9cc0ea;
+  --penguin-filter: drop-shadow(0 0 2px rgba(176, 214, 255, 0.75)) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.5));
+  --penguin-sparkle-fill: #f5c96b;
+  --penguin-sweat-fill: #7ccbf7;
+  --penguin-busy-stroke: #7ad9be;
+  --penguin-toggle-body: #8ea6cc;
+  --penguin-toggle-body-on: #8ea6cc;
+  --penguin-toggle-eye: #1b2136;
+  --penguin-toggle-eye-on: #1b2136;
 }
 
 * {
@@ -34,6 +250,8 @@ body {
   margin: 0;
   min-width: 320px;
   line-height: 1.6;
+  background: var(--color-bg);
+  color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -45,7 +263,7 @@ p {
 }
 
 a {
-  color: var(--color-primary-dark);
+  color: var(--color-link);
 }
 
 button,
@@ -54,7 +272,7 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-primary);
+  outline: 3px solid var(--color-focus-outline);
   outline-offset: 2px;
 }
 

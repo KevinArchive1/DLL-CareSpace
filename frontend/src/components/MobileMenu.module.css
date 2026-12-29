@@ -44,7 +44,7 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 38, 45, 0.42);
+  background: var(--color-backdrop);
   backdrop-filter: blur(3px);
   z-index: 45;
   animation: fadeIn 0.18s ease;
@@ -57,7 +57,7 @@
   bottom: 0;
   width: min(344px, 88vw);
   background: var(--color-surface);
-  box-shadow: -14px 0 40px rgba(15, 38, 45, 0.16);
+  box-shadow: var(--shadow-drawer);
   z-index: 50;
   display: flex;
   flex-direction: column;
@@ -151,11 +151,11 @@
 .drawerLink:hover,
 .drawerLink:active {
   background: var(--color-blue-soft);
-  color: var(--color-primary-dark);
+  color: var(--color-link);
 }
 
 .linkIcon {
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   flex-shrink: 0;
 }
 
@@ -192,13 +192,13 @@
   font-weight: 600;
   color: var(--color-muted);
   background: var(--color-cream-soft);
-  border: 1px solid #f0e4d2;
+  border: 1px solid var(--color-border-cream);
   margin-bottom: 6px;
 }
 
 .group .drawerLink:hover,
 .group .drawerLink:active {
-  color: var(--color-primary-dark);
+  color: var(--color-link);
   background: var(--color-cream);
 }
 
@@ -206,9 +206,18 @@
   color: var(--color-accent);
 }
 
-.drawerFooter {
+.drawerBottom {
   margin-top: auto;
-  padding-top: 20px;
+  flex-shrink: 0;
+}
+
+.themeSlot {
+  padding: 20px 0 18px;
+}
+
+.drawerFooter {
+  margin-top: 0;
+  padding-top: 18px;
   display: flex;
   flex-direction: column;
   gap: 8px;

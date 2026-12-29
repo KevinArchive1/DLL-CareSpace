@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import Icon from "./Icon";
+import ThemeSwitcher from "./ThemeSwitcher";
 import styles from "./MobileMenu.module.css";
 
 export default function MobileMenu({ links, supportLinks, footer, label = "Menu" }) {
@@ -97,7 +98,12 @@ export default function MobileMenu({ links, supportLinks, footer, label = "Menu"
               </div>
             )}
 
-            {footer && <div className={styles.drawerFooter}>{footer}</div>}
+            <div className={styles.drawerBottom}>
+              <div className={styles.themeSlot}>
+                <ThemeSwitcher />
+              </div>
+              {footer && <div className={styles.drawerFooter}>{footer}</div>}
+            </div>
           </nav>
           </>,
           document.body,

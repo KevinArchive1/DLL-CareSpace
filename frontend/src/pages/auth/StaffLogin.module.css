@@ -2,7 +2,7 @@
   min-height: 100vh;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: #f4f2ee;
+  background: var(--color-staff-page-bg);
 }
 
 .aside {
@@ -135,10 +135,10 @@
 .card {
   width: min(430px, 100%);
   padding: 28px 28px 24px;
-  border: 1px solid #ddd8cf;
+  border: 1px solid var(--color-border-staff);
   border-radius: 22px;
   background: var(--color-surface);
-  box-shadow: 0 18px 40px rgba(31, 42, 68, 0.14);
+  box-shadow: var(--shadow-staff-card);
 }
 
 .backLink {
@@ -155,7 +155,7 @@
 }
 
 .backLink:hover {
-  color: var(--color-primary-dark);
+  color: var(--color-link);
 }
 
 .tag {
@@ -164,14 +164,14 @@
   gap: 6px;
   margin-bottom: 10px;
   padding: 5px 11px;
-  border: 1px solid #d7e3ef;
+  border: 1px solid var(--color-border-blue);
   border-radius: 999px;
   background: var(--color-blue-soft);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-primary-dark);
+  color: var(--color-link);
 }
 
 .title {
@@ -238,7 +238,7 @@
   border: 1px solid transparent;
   border-radius: 10px;
   background: transparent;
-  color: var(--color-primary-dark);
+  color: var(--color-link);
   font: inherit;
   font-size: 0.78rem;
   font-weight: 700;
@@ -252,13 +252,13 @@
 .submit {
   width: 100%;
   margin-top: 4px;
-  background: #1f2a44;
+  background: var(--color-submit-bg);
   color: #ffffff;
-  box-shadow: 0 8px 20px rgba(31, 42, 68, 0.26);
+  box-shadow: var(--shadow-submit);
 }
 
 .submit:hover {
-  background: #2b3f63;
+  background: var(--color-submit-bg-hover);
 }
 
 .footerText {

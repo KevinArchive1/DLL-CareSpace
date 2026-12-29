@@ -20,7 +20,7 @@
 
 .unread {
   background: var(--color-blue-soft);
-  border-color: #d7e3ef;
+  border-color: var(--color-border-blue);
 }
 
 .itemIcon {
@@ -32,12 +32,12 @@
   border-radius: 10px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 .unread .itemIcon {
-  border-color: #c7d8ea;
-  color: var(--color-primary-dark);
+  border-color: var(--color-border-blue-strong);
+  color: var(--color-link);
 }
 
 .itemBody {
@@ -105,11 +105,11 @@
 }
 
 .markOne:hover {
-  color: var(--color-primary-dark);
+  color: var(--color-link);
 }
 
 .itemLink {
-  color: var(--color-primary-dark);
+  color: var(--color-link);
   font-size: 0.8rem;
   font-weight: 700;
   text-decoration: none;
@@ -139,7 +139,7 @@
   height: 44px;
   border-radius: 50%;
   background: var(--color-blue-soft);
-  color: var(--color-primary-dark);
+  color: var(--color-link);
   margin-bottom: 4px;
 }
 
