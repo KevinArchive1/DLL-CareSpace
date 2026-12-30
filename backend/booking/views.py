@@ -15,6 +15,7 @@ from .serializers import (
     AppointmentCreateSerializer,
     AppointmentSerializer,
     BookingWindowSerializer,
+    CancelSerializer,
     DeclineSerializer,
     NotificationSerializer,
     UnavailabilitySerializer,
@@ -24,7 +25,9 @@ from .services import (
     complete_appointment,
     confirm_appointment,
     create_unavailability,
+    expire_for,
     reject_appointment,
+    send_visit_reminders,
 )
 
 User = get_user_model()
@@ -47,6 +50,8 @@ class AppointmentListCreateView(APIView):
         return super().get_permissions()
 
     def get(self, request):
+        expire_for(request.user)
+        send_visit_reminders(for_user=request.user)
         qs = scoped_appointments(request.user)
         if status_filter := request.query_params.get("status"):
             if status_filter not in Appointment.Status.values:
@@ -82,6 +87,12 @@ class AppointmentActionView(APIView):
             payload.is_valid(raise_exception=True)
             appointment = reject_appointment(
                 appointment, request.user, **payload.validated_data
+            )
+        elif self.action == "cancel":
+            payload = CancelSerializer(data=request.data)
+            payload.is_valid(raise_exception=True)
+            appointment = cancel_appointment(
+                appointment, request.user, reason=payload.validated_data["reason"]
             )
         else:
             appointment = handlers[self.action](appointment, request.user)

@@ -36,6 +36,14 @@
   font-size: 0.88rem;
 }
 
+.messagesWrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
 .messages {
   flex: 1;
   padding: 20px 22px;
@@ -91,6 +99,88 @@
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* Small "New" label on messages that arrived while you were looking. */
+.newTag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+  color: var(--color-warm-tile-ink);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+/* Floating button shown when new messages wait below the visible part. */
+.newPill {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-blue);
+  background: var(--color-surface);
+  color: var(--color-link);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+  z-index: 2;
+}
+
+.newPill:hover {
+  background: var(--color-blue-soft);
+}
+
+/* "X is typing…" line at the end of the message list. */
+.typingRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--color-muted);
+  font-style: italic;
+}
+
+.typingDots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.typingDots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-muted);
+  animation: typingBounce 1.2s infinite ease-in-out;
+}
+
+.typingDots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typingDots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes typingBounce {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
 }
 
 .suggestions {
@@ -171,6 +261,21 @@
   color: var(--color-ink);
 }
 
+.detailsActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.detailsActions button {
+  flex: 1 1 auto;
+  padding: 8px 14px;
+  font-size: 0.86rem;
+}
+
 @media (max-width: 1024px) {
   .chatLayout {
     grid-template-columns: 1fr;
@@ -178,6 +283,13 @@
 
   .chatCard {
     min-height: min(520px, calc(100vh - 260px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typingDots span {
+    animation: none;
+    opacity: 0.7;
   }
 }
 

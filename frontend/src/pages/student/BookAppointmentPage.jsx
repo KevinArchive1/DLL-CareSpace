@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { bookingApi } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
 import Icon from "../../components/Icon";
+import StateMessage from "../../components/StateMessage";
 import useLiveData from "../../hooks/useLiveData";
 import ui from "../../styles/ui.module.css";
 import {
@@ -16,9 +18,11 @@ import dashboard from "../dashboard/Dashboard.module.css";
 import styles from "./BookAppointment.module.css";
 
 const DEFAULT_WINDOW = { open_time: "07:00", close_time: "17:00" };
+const BOOKING_PICK_KEY = (userId) => `dll-booking-consultant-${userId}`;
 
 export default function BookAppointmentPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [consultants, setConsultants] = useState([]);
   const [consultantId, setConsultantId] = useState("");
   const [date, setDate] = useState(campusToday());
@@ -32,18 +36,37 @@ export default function BookAppointmentPage() {
   });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [slotsLoading, setSlotsLoading] = useState(true);
+
+  const savedPick = useCallback(() => {
+    if (!user?.id) return "";
+    try {
+      const saved = window.sessionStorage.getItem(BOOKING_PICK_KEY(user.id));
+      return saved ? String(JSON.parse(saved)) : "";
+    } catch {
+      return "";
+    }
+  }, [user?.id]);
 
   const loadOptions = useCallback(async (silent = false) => {
     try {
       const list = await bookingApi.getConsultants();
       setConsultants(list);
-      setConsultantId((prev) =>
-        prev && list.some((person) => String(person.id) === prev)
-          ? prev
-          : list.length > 0
-            ? String(list[0].id)
-            : ""
-      );
+      // Pick a default only on the first load. After that, keep the choice the
+      // student made, even while a refresh runs. A saved choice wins over the
+      // course match so the student does not lose their pick.
+      setConsultantId((prev) => {
+        if (prev && list.some((person) => String(person.id) === prev)) return prev;
+        const remembered = savedPick();
+        if (remembered && list.some((person) => String(person.id) === remembered)) {
+          return remembered;
+        }
+        const forMyCourse = user?.course
+          ? list.find((person) => person.consultation_courses?.includes(user.course))
+          : null;
+        const firstChoice = forMyCourse || list[0];
+        return firstChoice ? String(firstChoice.id) : "";
+      });
       if (!silent) setError("");
     } catch (err) {
       if (!silent) setError(err.message);
@@ -53,9 +76,24 @@ export default function BookAppointmentPage() {
     } catch {
       /* Keep the default hours if the office hours cannot be loaded. */
     }
-  }, []);
+  }, [user?.course, savedPick]);
 
-  useLiveData(loadOptions, 15000);
+  const { loading, reload } = useLiveData(loadOptions, 15000);
+  // Keep the student's pick when they leave the page and come back in the same tab.
+  useEffect(() => {
+    if (consultants.length === 0 || !consultantId || !user?.id) return;
+    if (!consultants.some((person) => String(person.id) === consultantId)) return;
+    try {
+      window.sessionStorage.setItem(
+        BOOKING_PICK_KEY(user.id),
+        JSON.stringify(consultantId)
+      );
+    } catch {
+      /* Private mode: the choice simply is not kept. */
+    }
+  }, [consultantId, consultants, user?.id]);
+
+  const optionsError = !loading && Boolean(error) && consultants.length === 0;
 
   const timeOptions = useMemo(
     () => buildTimeSlots(bookingWindow.open_time, bookingWindow.close_time),
@@ -63,7 +101,10 @@ export default function BookAppointmentPage() {
   );
 
   const loadAvailability = useCallback(async (silent = false) => {
-    if (!consultantId || !date) return;
+    if (!consultantId || !date) {
+      setSlotsLoading(false);
+      return;
+    }
     try {
       const data = await bookingApi.getAvailability({
         consultant_id: consultantId,
@@ -74,6 +115,8 @@ export default function BookAppointmentPage() {
       if (!silent) setError("");
     } catch (err) {
       if (!silent) setError(err.message);
+    } finally {
+      setSlotsLoading(false);
     }
   }, [consultantId, date]);
 
@@ -81,6 +124,7 @@ export default function BookAppointmentPage() {
 
   useEffect(() => {
     setTime("");
+    setSlotsLoading(true);
   }, [consultantId, date]);
 
   const breakStart = bookingWindow.break_start
@@ -96,7 +140,7 @@ export default function BookAppointmentPage() {
       availability.booked_times.map((iso) => new Date(iso).getTime())
     );
     return (slot) => {
-      if (fullDay || !consultantId) return true;
+      if (fullDay || !consultantId || slotsLoading) return true;
       if (breakStart && breakEnd && slot >= breakStart && slot < breakEnd) return true;
       const range = availability.unavailable_ranges.find(
         (item) => item.date === date && item.start_time <= slot && slot < item.end_time
@@ -105,7 +149,7 @@ export default function BookAppointmentPage() {
       const timestamp = new Date(toCampusIso(date, slot)).getTime();
       return booked.has(timestamp) || timestamp <= Date.now();
     };
-  }, [availability, consultantId, date, breakStart, breakEnd]);
+  }, [availability, consultantId, date, breakStart, breakEnd, slotsLoading]);
 
   const disabledSlots = useMemo(
     () => new Set(timeOptions.filter((slot) => isSlotDisabled(slot))),
@@ -127,6 +171,24 @@ export default function BookAppointmentPage() {
     .slice(0, 2)
     .map((word) => word[0].toUpperCase())
     .join("");
+  const consultantMatch = Boolean(
+    user?.course && selectedConsultant?.consultation_courses?.includes(user.course)
+  );
+  // Consultants who advise on the student's course come first in the dropdown.
+  const matching = user?.course
+    ? consultants.filter((person) => person.consultation_courses?.includes(user.course))
+    : [];
+  const others = user?.course
+    ? consultants.filter((person) => !person.consultation_courses?.includes(user.course))
+    : [];
+  const renderConsultantOption = (person) => (
+    <option key={person.id} value={person.id}>
+      {person.display_name}
+      {person.consultation_courses?.length
+        ? ` — ${person.consultation_courses.join(", ")}`
+        : ""}
+    </option>
+  );
   const dateLabel = date
     ? new Intl.DateTimeFormat(undefined, {
         timeZone: DISPLAY_TIMEZONE,
@@ -217,15 +279,25 @@ export default function BookAppointmentPage() {
         ))}
       </ol>
 
-      {error && <div className={ui.alertError} role="alert">{error}</div>}
+      {error && !optionsError && <div className={ui.alertError} role="alert">{error}</div>}
 
       <div className={styles.layout}>
         <section className={`${ui.card} ${dashboard.sectionCard} ${styles.formCard}`}>
-          {consultants.length === 0 ? (
-            <p className={ui.empty}>
-              No active consultants are available yet. An administrator can add consultants
-              from the admin dashboard.
-            </p>
+          {loading ? (
+            <StateMessage kind="loading" title="Loading consultants..." />
+          ) : optionsError ? (
+            <StateMessage
+              kind="error"
+              title="We could not load the consultants."
+              hint={error}
+              onRetry={reload}
+            />
+          ) : consultants.length === 0 ? (
+            <StateMessage
+              icon="user"
+              title="No active consultants are available yet."
+              hint="An administrator can add consultants from the admin dashboard."
+            />
           ) : (
             <form className={styles.form} onSubmit={handleSubmit}>
               <div className={styles.formSection}>
@@ -242,9 +314,41 @@ export default function BookAppointmentPage() {
                     <strong>
                       {selectedConsultant?.display_name || "Choose a consultant"}
                     </strong>
-                    <span className={styles.avatarNote}>DLL guidance consultant</span>
+                    <span className={styles.avatarNote}>
+                      {consultantMatch
+                        ? `Advises on your course, ${user.course}`
+                        : "DLL guidance consultant"}
+                    </span>
                   </span>
                 </div>
+
+                {selectedConsultant && (
+                  <div className={styles.courseBlock}>
+                    <span className={styles.courseLabel}>Courses this consultant advises on</span>
+                    {selectedConsultant.consultation_courses?.length ? (
+                      <ul className={styles.courseChips} aria-label="Courses this consultant advises on">
+                        {selectedConsultant.consultation_courses.map((code) => (
+                          <li
+                            key={code}
+                            className={`${styles.courseChip} ${
+                              code === user?.course ? styles.courseChipMatch : ""
+                            }`}
+                          >
+                            {code}
+                            {code === user?.course && (
+                              <span className={styles.matchNote}>Your course</span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className={styles.courseNone}>
+                        This consultant has not picked specific courses yet. You can still
+                        request a visit.
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 <div className={ui.field}>
                   <label className={ui.label} htmlFor="book-consultant">
@@ -257,11 +361,20 @@ export default function BookAppointmentPage() {
                     onChange={(e) => setConsultantId(e.target.value)}
                     required
                   >
-                    {consultants.map((person) => (
-                      <option key={person.id} value={person.id}>
-                        {person.display_name}
-                      </option>
-                    ))}
+                    {matching.length > 0 ? (
+                      <>
+                        <optgroup label={`Matches your course (${user.course})`}>
+                          {matching.map(renderConsultantOption)}
+                        </optgroup>
+                        {others.length > 0 && (
+                          <optgroup label="Other consultants">
+                            {others.map(renderConsultantOption)}
+                          </optgroup>
+                        )}
+                      </>
+                    ) : (
+                      consultants.map(renderConsultantOption)
+                    )}
                   </select>
                 </div>
               </div>
@@ -302,16 +415,23 @@ export default function BookAppointmentPage() {
                   <span className={ui.label}>Preferred time</span>
                   <span
                     className={`${styles.statusChip} ${
-                      openCount > 0 ? styles.statusOpen : styles.statusClosed
+                      !slotsLoading && openCount > 0 ? styles.statusOpen : styles.statusClosed
                     }`}
                   >
-                    {openCount > 0
-                      ? `${openCount} open time${openCount === 1 ? "" : "s"}`
-                      : "No open times"}
+                    {slotsLoading
+                      ? "Loading times..."
+                      : openCount > 0
+                        ? `${openCount} open time${openCount === 1 ? "" : "s"}`
+                        : "No open times"}
                   </span>
                 </div>
 
-                <div className={styles.timeGrid} role="group" aria-label="Preferred time">
+                <div
+                  className={styles.timeGrid}
+                  role="group"
+                  aria-label="Preferred time"
+                  aria-busy={slotsLoading}
+                >
                   {timeOptions.map((slot) => (
                     <button
                       key={slot}

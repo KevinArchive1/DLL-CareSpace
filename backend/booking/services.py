@@ -2,6 +2,7 @@
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
@@ -212,24 +213,134 @@ def reject_appointment(appointment, actor, reason="", note=""):
 
 
 @transaction.atomic
-def cancel_appointment(appointment, actor):
+def cancel_appointment(appointment, actor, reason=""):
+    """Cancel a pending or confirmed appointment. The other person gets a notice."""
     if actor.role == User.Role.STUDENT and appointment.student == actor:
         recipient = appointment.consultant
+        by_student = True
     elif actor.role == User.Role.CONSULTANT and appointment.consultant == actor:
         recipient = appointment.student
+        by_student = False
     else:
         raise PermissionDenied("This appointment does not belong to you.")
     if appointment.status not in Appointment.ACTIVE_STATUSES:
         raise ValidationError("Only pending or confirmed appointments can be cancelled.")
+    reason = (reason or "").strip()[:200]
     appointment.status = Appointment.Status.CANCELLED
-    appointment.save(update_fields=["status", "updated_at"])
+    appointment.decline_reason = reason
+    appointment.decline_note = ""
+    appointment.save(
+        update_fields=["status", "decline_reason", "decline_note", "updated_at"]
+    )
+    if by_student:
+        text = "Your student cancelled the appointment."
+        if reason:
+            text += f" Reason from the student: {reason}"
+    else:
+        text = "Your consultant cancelled the appointment."
     notify(
         recipient,
         Notification.Kind.BOOKING_CANCELLED,
         appointment,
-        "An appointment was cancelled.",
+        text,
     )
     return appointment
+
+
+@transaction.atomic
+def expire_old_appointments(now=None):
+    """Close active appointments whose visit time has passed.
+
+    A past pending request is cancelled. A past confirmed visit is marked
+    completed. Both people get a notification. Returns the number closed.
+    """
+    now = now or timezone.now()
+    past = Appointment.objects.filter(
+        visit_at__lt=now, status__in=Appointment.ACTIVE_STATUSES
+    ).select_related("student", "consultant")
+    closed = 0
+    for appointment in past:
+        when = _local_dt(appointment.visit_at).strftime("%b %d, %Y %I:%M %p")
+        if appointment.status == Appointment.Status.PENDING:
+            appointment.status = Appointment.Status.CANCELLED
+            appointment.decline_note = "This request expired because the visit time passed."
+            text = f"Your appointment request for {when} expired. Ask for a new visit if you still need one."
+            kind = Notification.Kind.BOOKING_CANCELLED
+        else:
+            appointment.status = Appointment.Status.COMPLETED
+            text = f"Your visit on {when} was marked as completed."
+            kind = Notification.Kind.BOOKING_COMPLETED
+        appointment.save(
+            update_fields=["status", "decline_note", "updated_at"]
+        )
+        for person in (appointment.student, appointment.consultant):
+            notify(person, kind, appointment, text)
+        closed += 1
+    return closed
+
+
+def send_visit_reminders(now=None, for_user=None):
+    """Warn both people about a confirmed visit that starts within a day.
+
+    Each appointment gets one reminder. A second call does not make a second one.
+    With for_user, only appointments that involve that user are checked, so a
+    page load never makes a reminder for an unrelated appointment.
+    Returns the number of reminders sent.
+    """
+    now = now or timezone.now()
+    horizon = now + timezone.timedelta(days=1)
+    upcoming = Appointment.objects.filter(
+        status=Appointment.Status.CONFIRMED,
+        visit_at__gt=now,
+        visit_at__lte=horizon,
+    )
+    if for_user is not None:
+        upcoming = upcoming.filter(Q(student=for_user) | Q(consultant=for_user))
+    upcoming = upcoming.select_related("student", "consultant")
+    sent = 0
+    for appointment in upcoming:
+        already = Notification.objects.filter(
+            appointment=appointment, kind=Notification.Kind.BOOKING_REMINDER
+        ).exists()
+        if already:
+            continue
+        when = _local_dt(appointment.visit_at).strftime("%b %d, %Y %I:%M %p")
+        for person in (appointment.student, appointment.consultant):
+            notify(
+                person,
+                Notification.Kind.BOOKING_REMINDER,
+                appointment,
+                f"Reminder: your appointment is on {when}.",
+            )
+        sent += 1
+    return sent
+
+
+def expire_for(user):
+    """Close only the past appointments that this user takes part in."""
+    now = timezone.now()
+    past = Appointment.objects.filter(
+        Q(student=user) | Q(consultant=user),
+        visit_at__lt=now,
+        status__in=Appointment.ACTIVE_STATUSES,
+    ).select_related("student", "consultant")
+    closed = 0
+    for appointment in past:
+        when = _local_dt(appointment.visit_at).strftime("%b %d, %Y %I:%M %p")
+        if appointment.status == Appointment.Status.PENDING:
+            appointment.status = Appointment.Status.CANCELLED
+            appointment.decline_note = "This request expired because the visit time passed."
+            text = f"Your appointment request for {when} expired. Ask for a new visit if you still need one."
+            kind = Notification.Kind.BOOKING_CANCELLED
+        else:
+            appointment.status = Appointment.Status.COMPLETED
+            text = f"Your visit on {when} was marked as completed."
+            kind = Notification.Kind.BOOKING_COMPLETED
+        appointment.save(update_fields=["status", "decline_note", "updated_at"])
+        for person in (appointment.student, appointment.consultant):
+            notify(person, kind, appointment, text)
+        closed += 1
+    return closed
 
 
 @transaction.atomic

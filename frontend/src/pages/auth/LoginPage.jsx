@@ -84,6 +84,11 @@ export default function LoginPage() {
           <h2 className={styles.title}>Welcome back</h2>
           <p className={styles.subtitle}>Enter your username and password to continue.</p>
 
+          {location.state?.expired && (
+            <div className={ui.alertError} role="alert">
+              Your session expired. Please sign in again. Your messages are still saved.
+            </div>
+          )}
           {location.state?.registered && (
             <div className={ui.alertSuccess} role="status">
               Account created. You can now sign in.

@@ -2,6 +2,7 @@
   "name": "dll-carespace-frontend",
   "private": true,
   "version": "0.1.0",
+  "author": "KevinArchive1",
   "type": "module",
   "scripts": {
     "dev": "vite",

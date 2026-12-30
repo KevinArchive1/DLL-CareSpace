@@ -1,15 +1,19 @@
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
-import { bookingApi } from "../../api/client";
+import { authApi, bookingApi } from "../../api/client";
 import AppointmentCard from "../../components/AppointmentCard";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import CoursePicker from "../../components/CoursePicker";
 import DeclineDialog from "../../components/DeclineDialog";
 import Icon from "../../components/Icon";
 import NotificationsPanel from "../../components/NotificationsPanel";
 import Pagination from "../../components/Pagination";
+import StateMessage from "../../components/StateMessage";
 import { useAuth } from "../../context/AuthContext";
+import { useNotifications } from "../../context/NotificationsContext";
 import useLiveData from "../../hooks/useLiveData";
 import usePagination from "../../hooks/usePagination";
+import { COURSES } from "../../data/courses";
 import ui from "../../styles/ui.module.css";
 import {
   buildTimeSlots,
@@ -23,8 +27,12 @@ const CLOCK_CHOICES = buildTimeSlots("05:00", "22:00");
 
 export default function ConsultantDashboard() {
   const { user } = useAuth();
+  const { unreadMessages } = useNotifications();
   const [appointments, setAppointments] = useState([]);
   const [blocks, setBlocks] = useState([]);
+  const [myCourses, setMyCourses] = useState(user?.consultation_courses || []);
+  const [coursesSaved, setCoursesSaved] = useState(user?.consultation_courses || []);
+  const [coursesError, setCoursesError] = useState("");
   const [date, setDate] = useState(campusToday());
   const [fullDay, setFullDay] = useState(true);
   const [startTime, setStartTime] = useState("13:00");
@@ -55,7 +63,7 @@ export default function ConsultantDashboard() {
     }
   }, []);
 
-  useLiveData(load, 8000);
+  const { loading, reload } = useLiveData(load, 8000);
 
   const handleAction = async (id, action, payload) => {
     if (action === "reject" && !payload) {
@@ -141,6 +149,35 @@ export default function ConsultantDashboard() {
     }
   };
 
+  const coursesDirty =
+    [...myCourses].sort().join() !== [...coursesSaved].sort().join();
+
+  const toggleCourse = (code) => {
+    setCoursesError("");
+    setMyCourses((prev) =>
+      prev.includes(code) ? prev.filter((item) => item !== code) : [...prev, code]
+    );
+  };
+
+  const handleSaveCourses = async (event) => {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    setCoursesError("");
+    setBusy(true);
+    try {
+      const sorted = [...myCourses].sort((a, b) => COURSES.indexOf(a) - COURSES.indexOf(b));
+      const updated = await authApi.updateMe({ consultation_courses: sorted });
+      setMyCourses(updated.consultation_courses || []);
+      setCoursesSaved(updated.consultation_courses || []);
+      setMessage("Your courses were saved.");
+    } catch (err) {
+      setCoursesError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleAddBlock = async (event) => {
     event.preventDefault();
     setError("");
@@ -203,6 +240,8 @@ export default function ConsultantDashboard() {
   const upcomingPager = usePagination(upcoming, 5);
   const historyPager = usePagination(history, 5);
   const blocksPager = usePagination(blocks, 5);
+  const initialError =
+    !loading && Boolean(error) && appointments.length === 0 && blocks.length === 0;
 
   return (
     <div>
@@ -221,9 +260,24 @@ export default function ConsultantDashboard() {
         <Link to="/" className={`${ui.btn} ${ui.btnSecondary}`}>Public Site</Link>
       </div>
 
-      {error && <div className={ui.alertError} role="alert">{error}</div>}
+      {error && !initialError && <div className={ui.alertError} role="alert">{error}</div>}
       {message && <div className={ui.alertSuccess} role="status">{message}</div>}
 
+      {loading ? (
+        <div className={ui.card}>
+          <StateMessage kind="loading" title="Loading your dashboard..." />
+        </div>
+      ) : initialError ? (
+        <div className={ui.card}>
+          <StateMessage
+            kind="error"
+            title="We could not load your dashboard."
+            hint={error}
+            onRetry={reload}
+          />
+        </div>
+      ) : (
+        <>
       <div className={dashboard.stats}>
         <div className={`${dashboard.statCard} ${dashboard.statCream}`}>
           <span className={dashboard.statIcon}><Icon name="calendar" size={20} /></span>
@@ -279,6 +333,7 @@ export default function ConsultantDashboard() {
                     role="consultant"
                     onAction={handleAction}
                     busy={busy}
+                    unreadCount={unreadMessages[appointment.id] || 0}
                   />
                 ))}
               </div>
@@ -311,6 +366,7 @@ export default function ConsultantDashboard() {
                     role="consultant"
                     onAction={handleAction}
                     busy={busy}
+                    unreadCount={unreadMessages[appointment.id] || 0}
                   />
                 ))}
               </div>
@@ -338,6 +394,7 @@ export default function ConsultantDashboard() {
                     role="consultant"
                     onAction={handleAction}
                     busy={busy}
+                    unreadCount={unreadMessages[appointment.id] || 0}
                   />
                 ))}
               </div>
@@ -355,6 +412,31 @@ export default function ConsultantDashboard() {
 
         <div className={dashboard.sideColumn}>
           <NotificationsPanel />
+
+          <section className={`${ui.card} ${dashboard.sectionCard}`}>
+            <h2 className={dashboard.sectionTitle}>My Courses</h2>
+            <p className={ui.muted}>
+              Pick the courses you can advise on. Students see these on the booking page,
+              so they know who to choose.
+            </p>
+            <form onSubmit={handleSaveCourses}>
+              <CoursePicker
+                idPrefix="consultant-course"
+                selected={myCourses}
+                onToggle={toggleCourse}
+                error={coursesError}
+              />
+              <div className={dashboard.saveRow}>
+                <button
+                  type="submit"
+                  className={`${ui.btn} ${ui.btnPrimary} ${dashboard.smallBtn}`}
+                  disabled={busy || !coursesDirty}
+                >
+                  {busy ? "Saving…" : "Save Courses"}
+                </button>
+              </div>
+            </form>
+          </section>
 
           <section className={`${ui.card} ${dashboard.sectionCard}`}>
             <h2 className={dashboard.sectionTitle}>Set Unavailability</h2>
@@ -477,6 +559,8 @@ export default function ConsultantDashboard() {
           </section>
         </div>
       </div>
+        </>
+      )}
 
       {declineTarget && (
         <DeclineDialog

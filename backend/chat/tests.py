@@ -12,6 +12,7 @@ from booking.services import (
     create_appointment,
 )
 from .models import Message
+from .views import _typing
 
 User = get_user_model()
 PASSWORD = "CareSpace123!"
@@ -43,6 +44,7 @@ class ChatTests(APITestCase):
         )
 
     def setUp(self):
+        _typing.clear()
         self.appointment = create_appointment(
             student=self.student,
             consultant_id=self.consultant.pk,
@@ -61,7 +63,7 @@ class ChatTests(APITestCase):
         second = self.client.post(self.url, {"body": "Sure, tell me more."}, format="json")
         self.assertEqual(second.status_code, status.HTTP_201_CREATED)
 
-        messages = self.client.get(self.url).data
+        messages = self.client.get(self.url).data["results"]
         self.assertEqual([m["body"] for m in messages], ["Hello, I have a question.", "Sure, tell me more."])
         self.assertEqual(messages[0]["sender"], self.student.pk)
         self.assertEqual(messages[1]["sender"], self.consultant.pk)
@@ -79,7 +81,7 @@ class ChatTests(APITestCase):
 
     def test_pending_chat_is_read_only_until_confirmed(self):
         self.client.force_authenticate(user=self.student)
-        self.assertEqual(self.client.get(self.url).data, [])
+        self.assertEqual(self.client.get(self.url).data["results"], [])
         self.assertEqual(
             self.client.post(self.url, {"body": "Too early"}, format="json").status_code,
             status.HTTP_400_BAD_REQUEST,
@@ -96,7 +98,7 @@ class ChatTests(APITestCase):
         complete_appointment(self.appointment, self.consultant)
 
         self.client.force_authenticate(user=self.student)
-        self.assertEqual(len(self.client.get(self.url).data), 1)
+        self.assertEqual(len(self.client.get(self.url).data["results"]), 1)
         self.assertEqual(
             self.client.post(self.url, {"body": "After completion"}, format="json").status_code,
             status.HTTP_400_BAD_REQUEST,
@@ -110,7 +112,7 @@ class ChatTests(APITestCase):
         Message.objects.create(appointment=other, sender=self.student, body="Will be cancelled")
         cancel_appointment(other, self.consultant)
         url = reverse("chat-messages", args=[other.pk])
-        self.assertEqual(len(self.client.get(url).data), 1)
+        self.assertEqual(len(self.client.get(url).data["results"]), 1)
         self.assertEqual(
             self.client.post(url, {"body": "After cancel"}, format="json").status_code,
             status.HTTP_400_BAD_REQUEST,
@@ -180,3 +182,56 @@ class ChatTests(APITestCase):
 
     def test_unauthenticated_chat_rejected(self):
         self.assertEqual(self.client.get(self.url).status_code, status.HTTP_401_UNAUTHORIZED)
+
+        self.client.force_authenticate(user=None)
+        self.assertEqual(
+            self.client.get(reverse("chat-unread")).status_code,
+            status.HTTP_401_UNAUTHORIZED,
+        )
+
+    def test_typing_flag_is_shown_to_the_partner_until_a_message_is_sent(self):
+        confirm_appointment(self.appointment, self.consultant)
+        typing_url = reverse("chat-typing", args=[self.appointment.pk])
+
+        self.client.force_authenticate(user=self.student)
+        self.assertEqual(self.client.post(typing_url).data, {"typing": True})
+        self.assertFalse(self.client.get(self.url).data["partner_typing"])
+
+        self.client.force_authenticate(user=self.consultant)
+        self.assertTrue(self.client.get(self.url).data["partner_typing"])
+
+        self.client.force_authenticate(user=self.student)
+        self.client.post(self.url, {"body": "Done typing"}, format="json")
+        self.client.force_authenticate(user=self.consultant)
+        self.assertFalse(self.client.get(self.url).data["partner_typing"])
+
+    def test_typing_is_ignored_before_confirmation_and_for_outsiders(self):
+        typing_url = reverse("chat-typing", args=[self.appointment.pk])
+        self.client.force_authenticate(user=self.student)
+        self.assertEqual(self.client.post(typing_url).data, {"typing": False})
+
+        confirm_appointment(self.appointment, self.consultant)
+        self.client.force_authenticate(user=self.other_student)
+        self.assertEqual(self.client.post(typing_url).status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_unread_messages_are_counted_per_appointment_and_cleared_when_read(self):
+        confirm_appointment(self.appointment, self.consultant)
+        unread_url = reverse("chat-unread")
+
+        self.client.force_authenticate(user=self.student)
+        self.client.post(self.url, {"body": "First"}, format="json")
+        self.client.post(self.url, {"body": "Second"}, format="json")
+
+        response = self.client.get(unread_url).data
+        self.assertEqual(response["count"], 0)
+
+        self.client.force_authenticate(user=self.consultant)
+        response = self.client.get(unread_url).data
+        self.assertEqual(response["count"], 2)
+        self.assertEqual(response["by_appointment"], {str(self.appointment.pk): 2})
+
+        self.client.post(self.read_url)
+        self.assertEqual(self.client.get(unread_url).data["count"], 0)
+
+        self.client.force_authenticate(user=self.other_student)
+        self.assertEqual(self.client.get(unread_url).data["count"], 0)

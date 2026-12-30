@@ -1,15 +1,16 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { NotificationsProvider } from "../context/NotificationsContext";
+import { NotificationsProvider, useNotifications } from "../context/NotificationsContext";
 import ui from "../styles/ui.module.css";
 import styles from "./DashboardLayout.module.css";
 import MobileMenu from "./MobileMenu";
 import NotificationBell from "./NotificationBell";
 import UserMenu from "./UserMenu";
 
-export default function DashboardLayout({ children }) {
-  const { user, logout } = useAuth();
+function PortalHeader({ user, logout }) {
   const navigate = useNavigate();
+  const { unreadTotal } = useNotifications();
+  const badgeText = unreadTotal > 9 ? "9+" : String(unreadTotal);
 
   const handleSignOut = async () => {
     await logout();
@@ -17,14 +18,12 @@ export default function DashboardLayout({ children }) {
   };
 
   const portalLinks = [
-    { label: "Dashboard", to: "/dashboard" },
+    { label: "Dashboard", to: "/dashboard", badge: unreadTotal },
     ...(user?.role === "student" ? [{ label: "Book Appointment", to: "/book" }] : []),
     { label: "Public Site", to: "/" },
   ];
 
   return (
-    <NotificationsProvider>
-      <div className={styles.site}>
       <header className={styles.header}>
         <div className={`${ui.container} ${styles.headerInner}`}>
           <Link className={styles.brand} to="/dashboard">
@@ -43,8 +42,18 @@ export default function DashboardLayout({ children }) {
 
           <nav className={styles.nav} aria-label="Portal navigation">
             {portalLinks.map((link) => (
-              <Link key={link.to} to={link.to} className={styles.navLink}>
+              <Link
+                key={link.to}
+                to={link.to}
+                className={styles.navLink}
+                aria-label={link.badge > 0 ? `${link.label}, ${link.badge} unread messages` : undefined}
+              >
                 {link.label}
+                {link.badge > 0 && (
+                  <span className={styles.navBadge} aria-hidden="true">
+                    {badgeText}
+                  </span>
+                )}
               </Link>
             ))}
           </nav>
@@ -75,14 +84,24 @@ export default function DashboardLayout({ children }) {
           </div>
         </div>
       </header>
+  );
+}
 
-      <main className={`${ui.container} ${styles.main}`}>{children}</main>
+export default function DashboardLayout({ children }) {
+  const { user, logout } = useAuth();
 
-      <footer className={styles.footer}>
-        <div className={ui.container}>
-          <p>© {new Date().getFullYear()} DLL carespace</p>
-        </div>
-      </footer>
+  return (
+    <NotificationsProvider>
+      <div className={styles.site}>
+        <PortalHeader user={user} logout={logout} />
+
+        <main className={`${ui.container} ${styles.main}`}>{children}</main>
+
+        <footer className={styles.footer}>
+          <div className={ui.container}>
+            <p>© {new Date().getFullYear()} KevinArchive1</p>
+          </div>
+        </footer>
       </div>
     </NotificationsProvider>
   );

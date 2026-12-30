@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import useFocusTrap from "../hooks/useFocusTrap";
 import ui from "../styles/ui.module.css";
 import styles from "./NoticeDialog.module.css";
 
@@ -11,6 +12,9 @@ export default function NoticeDialog({
   buttonLabel = "Got it",
   onClose,
 }) {
+  const dialogRef = useRef(null);
+  useFocusTrap(dialogRef);
+
   useEffect(() => {
     const onKeyDown = (event) => {
       if (event.key === "Escape") onClose();
@@ -27,10 +31,12 @@ export default function NoticeDialog({
       }}
     >
       <div
+        ref={dialogRef}
         className={styles.dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="notice-title"
+        tabIndex={-1}
       >
         <header className={styles.head}>
           <span className={styles.eyebrow}>{eyebrow}</span>

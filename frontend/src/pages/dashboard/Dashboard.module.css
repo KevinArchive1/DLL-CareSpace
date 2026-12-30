@@ -243,6 +243,10 @@
   accent-color: var(--color-checkbox-accent);
 }
 
+.saveRow {
+  margin-top: 12px;
+}
+
 .subHeading {
   font-size: 0.98rem;
   margin: 22px 0 10px;

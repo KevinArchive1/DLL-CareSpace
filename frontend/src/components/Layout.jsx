@@ -1,10 +1,14 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import useScrollFrame from "../hooks/useScrollFrame";
 import styles from "./Layout.module.css";
 import ui from "../styles/ui.module.css";
 import MobileMenu from "./MobileMenu";
 import Icon from "./Icon";
 import PenguinToggle from "./PenguinToggle";
+import ScrollProgress from "./ScrollProgress";
+import BackToTop from "./BackToTop";
 
 const NAV_LINKS = [
   { label: "Home", href: "#home", icon: "lotus" },
@@ -22,10 +26,37 @@ const SUPPORT_LINKS = [
 
 export default function Layout({ children, penguinOn, onTogglePenguin }) {
   const { user } = useAuth();
+  const [activeSection, setActiveSection] = useState("home");
+  const [scrolled, setScrolled] = useState(false);
+
+  useScrollFrame(() => {
+    // Shrink the header and add a shadow after the first scroll.
+    const nextScrolled = window.scrollY > 16;
+    setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
+
+    // Mark the nav link of the section that is in view.
+    const sections = NAV_LINKS.map((link) =>
+      document.getElementById(link.href.slice(1))
+    ).filter(Boolean);
+    if (!sections.length) return;
+
+    const line = window.innerHeight * 0.35;
+    let current = sections[0].id;
+    sections.forEach((section) => {
+      if (section.getBoundingClientRect().top <= line) current = section.id;
+    });
+    // Near the page end, keep the last section marked.
+    const atBottom =
+      window.innerHeight + window.scrollY >=
+      document.documentElement.scrollHeight - 2;
+    if (atBottom) current = sections[sections.length - 1].id;
+    setActiveSection((prev) => (prev === current ? prev : current));
+  });
 
   return (
     <div className={styles.site}>
-      <header className={styles.header}>
+      <ScrollProgress />
+      <header className={`${styles.header} ${scrolled ? styles.headerCompact : ""}`}>
         <div className={`${ui.container} ${styles.headerInner}`}>
           <Link className={styles.brand} to="/">
             <img
@@ -39,11 +70,19 @@ export default function Layout({ children, penguinOn, onTogglePenguin }) {
           </Link>
 
           <nav className={styles.nav} aria-label="Main navigation">
-            {NAV_LINKS.map((link) => (
-              <a key={link.href} className={styles.navLink} href={link.href}>
-                {link.label}
-              </a>
-            ))}
+            {NAV_LINKS.map((link) => {
+              const isActive = activeSection === link.href.slice(1);
+              return (
+                <a
+                  key={link.href}
+                  className={`${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
+                  href={link.href}
+                  aria-current={isActive ? "location" : undefined}
+                >
+                  {link.label}
+                </a>
+              );
+            })}
           </nav>
 
           <div className={styles.headerActions}>
@@ -77,6 +116,7 @@ export default function Layout({ children, penguinOn, onTogglePenguin }) {
           </div>
         </div>
       </header>
+      <div className={styles.headerSpacer} aria-hidden="true" />
 
       <main className={styles.main}>{children}</main>
 
@@ -101,10 +141,11 @@ export default function Layout({ children, penguinOn, onTogglePenguin }) {
             ))}
           </nav>
           <p className={styles.footerNote}>
-            © {new Date().getFullYear()} DLL carespace. AI can support reflection, not replace human care.
+            © {new Date().getFullYear()} KevinArchive1. AI can support reflection, not replace human care.
           </p>
         </div>
       </footer>
+      <BackToTop />
     </div>
   );
 }

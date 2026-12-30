@@ -1,25 +1,31 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import { bookingApi } from "../api/client";
+import { bookingApi, chatApi } from "../api/client";
 import useLiveData from "../hooks/useLiveData";
 
 const POLL_MS = 8000;
 const EMPTY = { results: [], unread_count: 0 };
+const EMPTY_MESSAGES = { count: 0, by_appointment: {} };
 
 const NotificationsContext = createContext(null);
 
-/* One shared inbox for the header bell and the dashboard panel. */
+/* One shared inbox for the header bell, the nav badge, and the dashboard panel. */
 export function NotificationsProvider({ children }) {
   const [data, setData] = useState(EMPTY);
+  const [messages, setMessages] = useState(EMPTY_MESSAGES);
+  const [failed, setFailed] = useState(false);
 
   const refresh = useCallback(async () => {
-    try {
-      setData(await bookingApi.getNotifications());
-    } catch {
-      /* Keep the last list when a refresh fails. */
-    }
+    // Each request updates on its own, so one failure does not blank the other.
+    const [inbox, unread] = await Promise.allSettled([
+      bookingApi.getNotifications(),
+      chatApi.getUnreadMessages(),
+    ]);
+    if (inbox.status === "fulfilled") setData(inbox.value);
+    if (unread.status === "fulfilled") setMessages(unread.value);
+    setFailed(inbox.status === "rejected" && unread.status === "rejected");
   }, []);
 
-  useLiveData(refresh, POLL_MS);
+  const { loading } = useLiveData(refresh, POLL_MS);
 
   const markRead = useCallback(
     async (id) => {
@@ -55,8 +61,17 @@ export function NotificationsProvider({ children }) {
   }, [refresh]);
 
   const value = useMemo(
-    () => ({ ...data, refresh, markRead, markAllRead }),
-    [data, refresh, markRead, markAllRead],
+    () => ({
+      ...data,
+      loading,
+      failed,
+      unreadMessages: messages.by_appointment || {},
+      unreadTotal: messages.count || 0,
+      refresh,
+      markRead,
+      markAllRead,
+    }),
+    [data, messages, loading, failed, refresh, markRead, markAllRead],
   );
 
   return (

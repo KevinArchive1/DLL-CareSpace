@@ -4,6 +4,8 @@ import { useNotifications } from "../context/NotificationsContext";
 import usePagination from "../hooks/usePagination";
 import Icon from "./Icon";
 import Pagination from "./Pagination";
+import StateMessage from "./StateMessage";
+import ui from "../styles/ui.module.css";
 import {
   NOTIFICATION_ICONS,
   NOTIFICATION_LABELS,
@@ -15,9 +17,23 @@ import styles from "./NotificationList.module.css";
 /* The notification list shared by the header bell and the dashboard panel. */
 export default function NotificationList({ onNavigate, pageSize = 0 }) {
   const { user } = useAuth();
-  const { results, markRead } = useNotifications();
+  const { results, markRead, loading, failed, refresh } = useNotifications();
   const pager = usePagination(results, pageSize || 50);
   // Bell drawer (pageSize = 0) keeps showing every item on one scrolling list.
+
+  if (loading) {
+    return <StateMessage kind="loading" title="Loading notifications..." />;
+  }
+
+  if (failed && results.length === 0) {
+    return (
+      <StateMessage
+        kind="error"
+        title="We could not load your notifications."
+        onRetry={refresh}
+      />
+    );
+  }
 
   if (results.length === 0) {
     return (
@@ -46,7 +62,12 @@ export default function NotificationList({ onNavigate, pageSize = 0 }) {
                   <strong className={styles.itemTitle}>
                     {NOTIFICATION_LABELS[item.kind] || item.kind}
                   </strong>
-                  {!item.is_read && <span className={styles.dot} aria-label="Unread" />}
+                  {!item.is_read && (
+                    <>
+                      <span className={styles.dot} aria-hidden="true" />
+                      <span className={ui.srOnly}>Unread</span>
+                    </>
+                  )}
                 </div>
                 {item.message && <p className={styles.message}>{item.message}</p>}
                 <div className={styles.itemFoot}>

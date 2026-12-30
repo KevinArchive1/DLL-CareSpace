@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { aiTools } from "../../data/aiTools";
+import useScrollReveal from "../../hooks/useScrollReveal";
+import usePointerGlow from "../../hooks/usePointerGlow";
+import useParallax from "../../hooks/useParallax";
+import { prefersReducedMotion } from "../../utils/motion";
 import Icon from "../../components/Icon";
 import ui from "../../styles/ui.module.css";
 import styles from "./public.module.css";
@@ -106,10 +110,27 @@ function buildReaction(index) {
   return { id: `${Date.now()}-${index}`, reaction: REACTIONS[index], x, y, sparks };
 }
 
+/* Curved edge for the tinted help band. */
+function WaveCurve({ bottom = false }) {
+  return (
+    <svg
+      className={`${styles.wave} ${bottom ? styles.waveBottom : ""}`}
+      viewBox="0 0 1440 64"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M0 0 H1440 V22 C1200 56 960 6 720 28 C480 50 240 42 0 22 Z" />
+    </svg>
+  );
+}
+
 export default function HomePage({ onOpenBooking }) {
   const [reaction, setReaction] = useState(null);
   const lastReaction = useRef(-1);
   const reactionTimer = useRef(null);
+  const pageRef = useRef(null);
+  const heroRef = useRef(null);
 
   const pickThought = () => {
     let index = Math.floor(Math.random() * REACTIONS.length);
@@ -129,11 +150,47 @@ export default function HomePage({ onOpenBooking }) {
 
   useEffect(() => () => clearTimeout(reactionTimer.current), []);
 
+  useScrollReveal(pageRef);
+  usePointerGlow(pageRef);
+  useParallax(heroRef, 18);
+
+  // Move the hero glow spots a little toward the mouse.
+  useEffect(() => {
+    const card = heroRef.current;
+    if (!card || prefersReducedMotion()) return undefined;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      return undefined;
+    }
+
+    const onMove = (event) => {
+      if (event.pointerType !== "mouse") return;
+      const rect = card.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width - 0.5;
+      const y = (event.clientY - rect.top) / rect.height - 0.5;
+      card.style.setProperty("--hero-shift-x", `${(x * 36).toFixed(1)}px`);
+      card.style.setProperty("--hero-shift-y", `${(y * 28).toFixed(1)}px`);
+    };
+
+    const onLeave = () => {
+      card.style.removeProperty("--hero-shift-x");
+      card.style.removeProperty("--hero-shift-y");
+    };
+
+    card.addEventListener("pointermove", onMove, { passive: true });
+    card.addEventListener("pointerleave", onLeave);
+    return () => {
+      card.removeEventListener("pointermove", onMove);
+      card.removeEventListener("pointerleave", onLeave);
+    };
+  }, []);
+
   return (
-    <>
+    <div className={styles.publicPage} ref={pageRef}>
       <section className={`${styles.hero} ${styles.anchor}`} id="home">
         <div className={ui.container}>
-          <div className={styles.heroCard}>
+          <div className={styles.heroCard} ref={heroRef}>
+            <span className={`${styles.heroGlow} ${styles.heroGlowOne}`} aria-hidden="true" />
+            <span className={`${styles.heroGlow} ${styles.heroGlowTwo}`} aria-hidden="true" />
             <Icon name="sparkle" size={24} className={styles.heroSpark} />
             <Icon name="heart" size={20} className={styles.heroHeart} />
 
@@ -152,7 +209,7 @@ export default function HomePage({ onOpenBooking }) {
                 for professional support.
               </p>
               <div className={styles.heroActions}>
-                <a className={`${ui.btn} ${ui.btnPrimary}`} href="#ai-tools">
+                <a className={`${ui.btn} ${ui.btnPrimary} ${styles.shine}`} href="#ai-tools">
                   <Icon name="search" size={17} />
                   Explore AI Support Tools
                 </a>
@@ -219,7 +276,7 @@ export default function HomePage({ onOpenBooking }) {
 
       <section className={`${styles.toolsSection} ${styles.anchor}`} id="ai-tools">
         <div className={ui.container}>
-          <div className={styles.toolsBar}>
+          <div className={styles.toolsBar} data-reveal="wait" data-glow="">
             <div className={styles.toolsHead}>
               <div className={styles.toolsIntro}>
                 <img
@@ -253,6 +310,8 @@ export default function HomePage({ onOpenBooking }) {
             className={`${styles.counselCard} ${styles.anchor}`}
             id="counseling"
             aria-labelledby="counseling-title"
+            data-reveal="wait"
+            data-glow=""
           >
             <img
               className={styles.counselArt}
@@ -284,6 +343,9 @@ export default function HomePage({ onOpenBooking }) {
             className={`${styles.reminderCard} ${styles.anchor}`}
             id="emotional-intelligence"
             aria-labelledby="emotional-intelligence-title"
+            data-reveal="wait"
+            data-reveal-delay="1"
+            data-glow=""
           >
             <div className={styles.reminderTop}>
               <div className={styles.reminderHead}>
@@ -313,9 +375,30 @@ export default function HomePage({ onOpenBooking }) {
               experiences as another human being can.
             </p>
             <ul className={styles.checkList}>
-              {GUIDANCE.map((item) => (
-                <li className={styles.checkItem} key={item.title}>
-                  <Icon name="check" size={16} className={styles.checkIcon} />
+              {GUIDANCE.map((item, index) => (
+                <li
+                  className={styles.checkItem}
+                  key={item.title}
+                  style={{ "--check-i": index }}
+                >
+                  <svg
+                    className={styles.checkMark}
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      d="M5 12.5l4.5 4.5L19 7.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      pathLength="1"
+                    />
+                  </svg>
                   <span>
                     <strong>{item.title}.</strong> {item.text}
                   </span>
@@ -328,10 +411,13 @@ export default function HomePage({ onOpenBooking }) {
 
       <section className={styles.helpSection}>
         <div className={`${ui.container} ${styles.helpGrid}`}>
-          {HELP_CARDS.map((card) => (
+          {HELP_CARDS.map((card, index) => (
             <article
               key={card.title}
               id={card.anchor}
+              data-reveal="wait"
+              data-reveal-delay={index}
+              data-glow=""
               className={`${styles.helpCard} ${styles.anchor} ${
                 card.tone === "warm" ? styles.helpCardWarm : ""
               }`}
@@ -344,11 +430,12 @@ export default function HomePage({ onOpenBooking }) {
             </article>
           ))}
         </div>
+        <WaveCurve bottom />
       </section>
 
       <section className={`${styles.aboutSection} ${styles.anchor}`} id="about">
         <div className={ui.container}>
-          <div className={styles.aboutCard}>
+          <div className={styles.aboutCard} data-reveal="wait" data-glow="">
             <img
               className={styles.aboutArt}
               src="/assets/images/brand-logo.png"
@@ -370,7 +457,7 @@ export default function HomePage({ onOpenBooking }) {
                 professional support.
               </p>
               <div className={styles.aboutActions}>
-                <a className={`${ui.btn} ${ui.btnPrimary}`} href="#counseling">
+                <a className={`${ui.btn} ${ui.btnPrimary} ${styles.shine} ${styles.shineLater}`} href="#counseling">
                   <Icon name="calendar" size={17} />
                   See Counseling
                 </a>
@@ -383,6 +470,6 @@ export default function HomePage({ onOpenBooking }) {
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

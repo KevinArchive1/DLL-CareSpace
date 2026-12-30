@@ -1,6 +1,66 @@
 .anchor {
-  /* Keep the sticky header from covering a linked section. */
+  /* Keep the fixed header from covering a linked section. */
   scroll-margin-top: 96px;
+}
+
+.publicPage {
+  position: relative;
+  overflow-x: clip;
+  --card-glow: rgba(91, 126, 166, 0.16);
+}
+
+:root[data-theme="dark"] .publicPage {
+  --card-glow: rgba(156, 192, 234, 0.1);
+}
+
+/* Sections start soft and rise when they enter the screen. */
+[data-reveal] {
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-reveal="wait"] {
+  opacity: 0;
+  transform: translateY(22px);
+}
+
+[data-reveal="shown"] {
+  opacity: 1;
+  transform: none;
+}
+
+[data-reveal-delay="1"] {
+  transition-delay: 110ms;
+}
+
+[data-reveal-delay="2"] {
+  transition-delay: 220ms;
+}
+
+/* Soft light that follows the mouse over a card (mouse only). */
+[data-glow] {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+[data-glow]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(
+    circle 220px at var(--glow-x, 50%) var(--glow-y, 50%),
+    var(--card-glow),
+    transparent 70%
+  );
+}
+
+[data-glow]:hover::before {
+  opacity: 1;
 }
 
 .hero {
@@ -22,11 +82,49 @@
   box-shadow: var(--shadow);
 }
 
+/* Slow, soft light spots behind the hero content. */
+.heroGlow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  translate: var(--hero-shift-x, 0px) var(--hero-shift-y, 0px);
+  transition: translate 0.6s ease-out;
+}
+
+.heroGlowOne {
+  width: 320px;
+  height: 320px;
+  top: -120px;
+  right: -80px;
+  background: radial-gradient(circle, rgba(215, 176, 138, 0.4), transparent 70%);
+  animation: heroGlowDriftOne 16s ease-in-out infinite alternate;
+}
+
+.heroGlowTwo {
+  width: 280px;
+  height: 280px;
+  bottom: -130px;
+  left: -90px;
+  background: radial-gradient(circle, rgba(91, 126, 166, 0.26), transparent 70%);
+  animation: heroGlowDriftTwo 19s ease-in-out infinite alternate;
+}
+
+:root[data-theme="dark"] .heroGlowOne {
+  background: radial-gradient(circle, rgba(215, 176, 138, 0.16), transparent 70%);
+}
+
+:root[data-theme="dark"] .heroGlowTwo {
+  background: radial-gradient(circle, rgba(91, 126, 166, 0.24), transparent 70%);
+}
+
 .heroSpark {
   position: absolute;
   top: 30px;
   left: 30px;
   color: var(--color-accent);
+  z-index: 1;
+  animation: iconTwinkle 4.5s ease-in-out 0.8s infinite;
 }
 
 .heroHeart {
@@ -34,11 +132,14 @@
   right: 34%;
   top: 26px;
   color: #d99a8f;
+  z-index: 1;
+  animation: iconTwinkle 4.5s ease-in-out 1.4s infinite;
 }
 
 .heroCopy {
   position: relative;
   z-index: 1;
+  animation: heroRise 0.7s ease both;
 }
 
 .eyebrow {
@@ -67,7 +168,10 @@
 .heroTitleAccent {
   color: var(--color-link);
   background-image: var(--hero-underline-bg);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
   padding-bottom: 2px;
+  animation: underlineDraw 0.9s ease 0.25s both;
 }
 
 .heroText {
@@ -85,7 +189,12 @@
 
 .heroArt {
   position: relative;
+  z-index: 1;
   margin: 0;
+  translate: 0 var(--parallax-y, 0px);
+  animation:
+    heroFade 0.7s ease both,
+    heroFloat 7s ease-in-out 0.9s infinite;
 }
 
 .heroArtButton {
@@ -113,6 +222,12 @@
   object-position: center;
   border-radius: var(--radius);
   box-shadow: var(--shadow-soft);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.heroArtButton:hover img {
+  transform: translateY(-4px) scale(1.01);
+  box-shadow: var(--shadow);
 }
 
 .reactionLayer {
@@ -237,13 +352,131 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .reactionBubble {
-    animation: none;
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 
-  .reactionSpark {
-    display: none;
+@keyframes heroFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes heroFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes heroGlowDriftOne {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-28px, 22px, 0) scale(1.12);
+  }
+}
+
+@keyframes heroGlowDriftTwo {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(26px, -20px, 0) scale(1.1);
+  }
+}
+
+@keyframes underlineDraw {
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+@keyframes iconTwinkle {
+  0%,
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    opacity: 0.7;
+    transform: translateY(-3px) rotate(8deg);
+  }
+}
+
+@keyframes robotBob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(-3deg);
+  }
+}
+
+@keyframes artFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+/* Soft light sweep across the main buttons, now and then. */
+.shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.shine::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(
+    115deg,
+    transparent,
+    rgba(255, 255, 255, 0.45),
+    transparent
+  );
+  transform: translateX(-220%) skewX(-18deg);
+  animation: btnShine 6.5s ease-in-out 1.2s infinite;
+  pointer-events: none;
+}
+
+.shineLater::after {
+  animation-delay: 4.2s;
+}
+
+@keyframes btnShine {
+  0%,
+  68% {
+    transform: translateX(-220%) skewX(-18deg);
+  }
+  88%,
+  100% {
+    transform: translateX(340%) skewX(-18deg);
   }
 }
 
@@ -257,6 +490,15 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-soft);
   padding: 28px 32px 12px;
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.3s ease;
+}
+
+.toolsBar:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow);
 }
 
 .toolsHead {
@@ -282,6 +524,7 @@
   object-fit: cover;
   background: var(--color-blue-soft);
   flex-shrink: 0;
+  animation: robotBob 5s ease-in-out infinite;
 }
 
 .toolsTitle {
@@ -332,11 +575,12 @@
   border: var(--tool-logo-bw, 0px) solid var(--tool-logo-bc, var(--color-ink));
   border-radius: var(--tool-logo-radius, 0px);
   background-color: var(--tool-logo-bg, transparent);
+  transition: transform 0.25s ease;
 }
 
 :root[data-theme="dark"] .toolLogoChatgpt {
   --tool-logo-bg: #ffffff;
-  --tool-logo-pad: 3px;
+  --tool-logo-pad: 4px 2px 2px 4px;
   --tool-logo-radius: 10px;
 }
 
@@ -357,6 +601,7 @@
   place-items: center;
   font-weight: 700;
   flex-shrink: 0;
+  transition: transform 0.25s ease;
 }
 
 .toolText {
@@ -379,6 +624,16 @@
 .toolArrow {
   margin-left: auto;
   color: var(--color-primary-ink);
+  transition: transform 0.25s ease;
+}
+
+.toolItem:hover .toolLogo,
+.toolItem:hover .toolInitial {
+  transform: scale(1.08) rotate(-4deg);
+}
+
+.toolItem:hover .toolArrow {
+  transform: translateX(4px);
 }
 
 .supportSection {
@@ -404,7 +659,17 @@
   background:
     radial-gradient(circle at 92% 8%, rgba(215, 176, 138, 0.35), transparent 46%),
     linear-gradient(135deg, #33507a, #4d739f);
+  --card-glow: rgba(255, 255, 255, 0.18);
   box-shadow: 0 16px 34px rgba(51, 80, 122, 0.22);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.3s ease;
+}
+
+.counselCard:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 42px rgba(51, 80, 122, 0.28);
 }
 
 .counselArt {
@@ -414,6 +679,11 @@
   background: #ffffff;
   padding: 8px;
   flex-shrink: 0;
+  transition: transform 0.3s ease;
+}
+
+.counselCard:hover .counselArt {
+  transform: rotate(-3deg) scale(1.04);
 }
 
 .counselCopy {
@@ -445,6 +715,15 @@
   border: 1px solid var(--color-border-cream);
   box-shadow: var(--shadow-soft);
   overflow: hidden;
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.3s ease;
+}
+
+.reminderCard:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow);
 }
 
 .reminderTop {
@@ -460,6 +739,11 @@
   height: auto;
   border-radius: 12px;
   flex-shrink: 0;
+  transition: transform 0.3s ease;
+}
+
+.reminderCard:hover .noteArt {
+  transform: rotate(2deg) scale(1.03);
 }
 
 .reminderHead {
@@ -487,6 +771,7 @@
   background: var(--color-accent-soft);
   color: var(--color-warm-tile-ink);
   flex-shrink: 0;
+  transition: transform 0.3s ease;
 }
 
 .reminderTitle {
@@ -522,13 +807,51 @@
   font-weight: 700;
 }
 
-.checkIcon {
+/* The reminder check marks draw in when the card appears. */
+.checkMark {
+  flex-shrink: 0;
+  margin-top: 4px;
   color: var(--color-primary-ink);
-  margin-top: 3px;
+}
+
+.checkMark path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+.reminderCard[data-reveal="wait"] .checkMark path {
+  stroke-dashoffset: 1;
+}
+
+.reminderCard[data-reveal="shown"] .checkItem .checkMark path {
+  animation: checkDraw 0.45s ease both;
+  animation-delay: calc(0.15s + var(--check-i, 0) * 90ms);
+}
+
+@keyframes checkDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 .helpSection {
-  padding: 0 0 56px;
+  padding: 22px 0 0;
+  background: var(--color-blue-soft);
+}
+
+/* Curved edges for the tinted help band. */
+.wave {
+  display: block;
+  width: 100%;
+  height: clamp(28px, 4vw, 48px);
+  fill: var(--color-bg);
+}
+
+.waveBottom {
+  transform: scaleY(-1);
 }
 
 .helpGrid {
@@ -544,6 +867,19 @@
   border-radius: var(--radius);
   padding: 24px;
   box-shadow: var(--shadow-soft);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.3s ease;
+}
+
+.helpCard:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow);
+}
+
+.helpCard:hover .iconTile {
+  transform: translateY(-2px) rotate(-5deg);
 }
 
 .helpCardWarm {
@@ -568,7 +904,7 @@
 }
 
 .aboutSection {
-  padding: 0 0 60px;
+  padding: 40px 0 60px;
 }
 
 .aboutCard {
@@ -579,6 +915,15 @@
   border-radius: var(--radius-lg);
   background: var(--color-blue-soft);
   border: 1px solid var(--color-border-slate-soft);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.3s ease;
+}
+
+.aboutCard:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow);
 }
 
 .aboutArt {
@@ -586,6 +931,7 @@
   height: 72px;
   object-fit: contain;
   flex-shrink: 0;
+  animation: artFloat 5.5s ease-in-out infinite;
 }
 
 .aboutTitle {
@@ -738,5 +1084,53 @@
 
   .aboutActions a {
     width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reactionBubble {
+    animation: none;
+  }
+
+  .reactionSpark {
+    display: none;
+  }
+
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .heroCopy,
+  .heroArt,
+  .heroSpark,
+  .heroHeart,
+  .heroTitleAccent,
+  .heroGlow,
+  .toolsRobot,
+  .aboutArt {
+    animation: none;
+  }
+
+  .heroTitleAccent {
+    background-size: 100% 100%;
+  }
+
+  .heroGlow {
+    transition: none;
+  }
+
+  .shine::after {
+    animation: none;
+    display: none;
+  }
+
+  [data-glow]::before {
+    display: none;
+  }
+
+  .reminderCard[data-reveal="shown"] .checkItem .checkMark path {
+    animation: none;
   }
 }

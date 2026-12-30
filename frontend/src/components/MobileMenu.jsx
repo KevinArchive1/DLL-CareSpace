@@ -1,6 +1,7 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
+import useFocusTrap from "../hooks/useFocusTrap";
 import Icon from "./Icon";
 import ThemeSwitcher from "./ThemeSwitcher";
 import styles from "./MobileMenu.module.css";
@@ -8,7 +9,9 @@ import styles from "./MobileMenu.module.css";
 export default function MobileMenu({ links, supportLinks, footer, label = "Menu" }) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
+  const drawerRef = useRef(null);
   const close = () => setOpen(false);
+  useFocusTrap(drawerRef, open);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -30,15 +33,41 @@ export default function MobileMenu({ links, supportLinks, footer, label = "Menu"
 
   const renderLink = (link) =>
     link.to ? (
-      <Link key={link.label} to={link.to} className={styles.drawerLink} onClick={close}>
+      <Link
+        key={link.label}
+        to={link.to}
+        className={styles.drawerLink}
+        onClick={close}
+        aria-label={
+          link.badge > 0 ? `${link.label}, ${link.badge} unread messages` : undefined
+        }
+      >
         {link.icon && <Icon name={link.icon} size={19} className={styles.linkIcon} />}
         <span className={styles.linkLabel}>{link.label}</span>
+        {link.badge > 0 && (
+          <span className={styles.linkBadge} aria-hidden="true">
+            {link.badge > 9 ? "9+" : link.badge}
+          </span>
+        )}
         <Icon name="arrow-right" size={15} className={styles.linkArrow} />
       </Link>
     ) : (
-      <a key={link.label} href={link.href} className={styles.drawerLink} onClick={close}>
+      <a
+        key={link.label}
+        href={link.href}
+        className={styles.drawerLink}
+        onClick={close}
+        aria-label={
+          link.badge > 0 ? `${link.label}, ${link.badge} unread messages` : undefined
+        }
+      >
         {link.icon && <Icon name={link.icon} size={19} className={styles.linkIcon} />}
         <span className={styles.linkLabel}>{link.label}</span>
+        {link.badge > 0 && (
+          <span className={styles.linkBadge} aria-hidden="true">
+            {link.badge > 9 ? "9+" : link.badge}
+          </span>
+        )}
         <Icon name="arrow-right" size={15} className={styles.linkArrow} />
       </a>
     );
@@ -62,7 +91,15 @@ export default function MobileMenu({ links, supportLinks, footer, label = "Menu"
         createPortal(
           <>
           <div className={styles.backdrop} onClick={close} aria-hidden="true" />
-          <nav id={menuId} className={styles.drawer} aria-label={label}>
+          <div
+            id={menuId}
+            ref={drawerRef}
+            className={styles.drawer}
+            role="dialog"
+            aria-modal="true"
+            aria-label={label}
+            tabIndex={-1}
+          >
             <div className={styles.drawerHead}>
               <div className={styles.brand}>
                 <img
@@ -104,7 +141,7 @@ export default function MobileMenu({ links, supportLinks, footer, label = "Menu"
               </div>
               {footer && <div className={styles.drawerFooter}>{footer}</div>}
             </div>
-          </nav>
+          </div>
           </>,
           document.body,
         )}

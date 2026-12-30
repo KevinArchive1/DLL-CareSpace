@@ -28,9 +28,15 @@ class User(AbstractUser):
     )
     display_name = models.CharField(max_length=150, blank=True)
     course = models.CharField(max_length=16, choices=Course.choices, blank=True)
+    # Courses a consultant can advise on. Stored as a list of Course codes.
+    consultation_courses = models.JSONField(default=list, blank=True)
 
     def __str__(self):
         return self.display_name or self.username
+
+    def consultation_course_labels(self):
+        labels = dict(self.Course.choices)
+        return [labels[code] for code in self.consultation_courses if code in labels]
 
 
 class AdminActivity(models.Model):

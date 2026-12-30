@@ -1,8 +1,10 @@
 import { useCallback, useRef, useState } from "react";
 import { adminApi, bookingApi } from "../../api/client";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import CoursePicker from "../../components/CoursePicker";
 import Icon from "../../components/Icon";
 import Pagination from "../../components/Pagination";
+import StateMessage from "../../components/StateMessage";
 import useLiveData from "../../hooks/useLiveData";
 import usePagination from "../../hooks/usePagination";
 import { useAuth } from "../../context/AuthContext";
@@ -60,8 +62,14 @@ const EMPTY_CREATE = {
   display_name: "",
   role: "student",
   course: "",
+  consultation_courses: [],
   password: "",
 };
+
+/* Courses a consultant advises on, or a dash when none are picked. */
+function advisingLabel(list) {
+  return Array.isArray(list) && list.length > 0 ? list.join(", ") : "\u2014";
+}
 
 export default function AdminDashboard() {
   const { user } = useAuth();
@@ -142,7 +150,7 @@ export default function AdminDashboard() {
     }
   }, [roleFilter, statusFilter]);
 
-  useLiveData(load, 8000);
+  const { loading, reload } = useLiveData(load, 8000);
 
   const notice = (text) => {
     setMessage(text);
@@ -158,6 +166,8 @@ export default function AdminDashboard() {
       await adminApi.createAccount({
         ...createForm,
         course: createForm.role === "student" ? createForm.course : "",
+        consultation_courses:
+          createForm.role === "consultant" ? createForm.consultation_courses : [],
       });
       setCreateForm(EMPTY_CREATE);
       setShowCreate(false);
@@ -194,6 +204,8 @@ export default function AdminDashboard() {
   const passwordPager = usePagination(passwordRequests, 5);
   const activityPager = usePagination(activity, 5);
   const visitPager = usePagination(visibleAppointments, 5, `${statusFilter}|${visitQuery}`);
+  const initialError =
+    !loading && Boolean(error) && accounts.length === 0 && appointments.length === 0;
 
   // Requests that waited more than a day. The admin answers these first.
   const lateRequests = summaryAppointments.filter(
@@ -209,6 +221,7 @@ export default function AdminDashboard() {
       email: account.email || "",
       role: account.role,
       course: account.course || "",
+      consultation_courses: account.consultation_courses || [],
       is_active: account.is_active,
       originalRole: account.role,
       originalActive: account.is_active,
@@ -242,6 +255,8 @@ export default function AdminDashboard() {
       email: editing.email,
       role: editing.role,
       course: editing.role === "student" ? editing.course : "",
+      consultation_courses:
+        editing.role === "consultant" ? editing.consultation_courses : [],
       is_active: editing.is_active,
     };
     if (editing.password) payload.password = editing.password;
@@ -397,9 +412,24 @@ export default function AdminDashboard() {
         </button>
       </div>
 
-      {error && <div className={ui.alertError} role="alert">{error}</div>}
+      {error && !initialError && <div className={ui.alertError} role="alert">{error}</div>}
       {message && <div className={ui.alertSuccess} role="status">{message}</div>}
 
+      {loading ? (
+        <div className={ui.card}>
+          <StateMessage kind="loading" title="Loading the admin dashboard..." />
+        </div>
+      ) : initialError ? (
+        <div className={ui.card}>
+          <StateMessage
+            kind="error"
+            title="We could not load the admin dashboard."
+            hint={error}
+            onRetry={reload}
+          />
+        </div>
+      ) : (
+        <>
       <div className={dashboard.stats}>
         <div className={dashboard.statCard}>
           <span className={dashboard.statIcon}><Icon name="staff-badge" size={20} /></span>
@@ -514,6 +544,22 @@ export default function AdminDashboard() {
                   <option value="admin">Admin</option>
                 </select>
               </div>
+              {createForm.role === "consultant" && (
+                <div className={styles.formWide}>
+                  <CoursePicker
+                    idPrefix="create-advising"
+                    selected={createForm.consultation_courses}
+                    onToggle={(code) =>
+                      setCreateForm((prev) => ({
+                        ...prev,
+                        consultation_courses: prev.consultation_courses.includes(code)
+                          ? prev.consultation_courses.filter((item) => item !== code)
+                          : [...prev.consultation_courses, code],
+                      }))
+                    }
+                  />
+                </div>
+              )}
               {createForm.role === "student" && (
                 <div className={ui.field}>
                   <label className={ui.label} htmlFor="new-course">Course</label>
@@ -576,7 +622,11 @@ export default function AdminDashboard() {
                     <td data-label="Username">{account.username}</td>
                     <td data-label="Name">{account.display_name}</td>
                     <td data-label="Course">
-                      {account.course ? (
+                      {account.role === "consultant" ? (
+                        <span className={styles.advisingCell}>
+                          {advisingLabel(account.consultation_courses)}
+                        </span>
+                      ) : account.course ? (
                         <span className={dashboard.courseTag}>{account.course}</span>
                       ) : (
                         <span className={styles.dash}>—</span>
@@ -887,7 +937,11 @@ export default function AdminDashboard() {
             </h2>
           </div>
           {activity.length === 0 ? (
-            <p className={ui.empty}>No admin changes yet.</p>
+            <StateMessage
+              icon="staff-badge"
+              title="No admin changes yet."
+              hint="Account and office hour changes appear here."
+            />
           ) : (
             <ul className={styles.activityList}>
               {activityPager.pageItems.map((entry) => (
@@ -1024,6 +1078,9 @@ export default function AdminDashboard() {
           </p>
         </section>
       </div>
+
+        </>
+      )}
 
       {editing && (
         <EditAccountDialog

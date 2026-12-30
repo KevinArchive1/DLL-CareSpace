@@ -5,7 +5,9 @@ import AppointmentCard from "../../components/AppointmentCard";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import NotificationsPanel from "../../components/NotificationsPanel";
 import Pagination from "../../components/Pagination";
+import StateMessage from "../../components/StateMessage";
 import { useAuth } from "../../context/AuthContext";
+import { useNotifications } from "../../context/NotificationsContext";
 import useLiveData from "../../hooks/useLiveData";
 import usePagination from "../../hooks/usePagination";
 import ui from "../../styles/ui.module.css";
@@ -14,6 +16,7 @@ import dashboard from "../dashboard/Dashboard.module.css";
 
 export default function StudentDashboard() {
   const { user } = useAuth();
+  const { unreadMessages } = useNotifications();
   const location = useLocation();
   const navigate = useNavigate();
   const bookedNotice = Boolean(location.state?.booked);
@@ -22,6 +25,7 @@ export default function StudentDashboard() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelReason, setCancelReason] = useState("");
   const [cancelError, setCancelError] = useState("");
 
   const load = useCallback(async (silent = false) => {
@@ -33,7 +37,7 @@ export default function StudentDashboard() {
     }
   }, []);
 
-  useLiveData(load, 8000);
+  const { loading, reload } = useLiveData(load, 8000);
 
   useEffect(() => {
     if (location.state?.booked) {
@@ -46,6 +50,7 @@ export default function StudentDashboard() {
       setError("");
       setMessage("");
       setCancelError("");
+      setCancelReason("");
       setCancelTarget(appointments.find((item) => item.id === id) || { id });
       return;
     }
@@ -68,8 +73,11 @@ export default function StudentDashboard() {
     setBusy(true);
     setCancelError("");
     try {
-      await bookingApi.action(cancelTarget.id, "cancel");
+      await bookingApi.action(cancelTarget.id, "cancel", {
+        reason: cancelReason.trim(),
+      });
       setCancelTarget(null);
+      setCancelReason("");
       setMessage("Appointment cancelled.");
       await load();
     } catch (err) {
@@ -80,6 +88,7 @@ export default function StudentDashboard() {
   };
 
   const active = appointments.filter((a) => a.status === "pending" || a.status === "confirmed");
+  const initialError = !loading && Boolean(error) && appointments.length === 0;
   const past = appointments.filter((a) => a.status === "cancelled" || a.status === "completed");
   const activePager = usePagination(active, 5);
   const pastPager = usePagination(past, 5);
@@ -107,21 +116,37 @@ export default function StudentDashboard() {
         </Link>
       </div>
 
-      {error && <div className={ui.alertError} role="alert">{error}</div>}
+      {error && !initialError && <div className={ui.alertError} role="alert">{error}</div>}
       {(message || bookedNotice) && (
         <div className={ui.alertSuccess} role="status">
           {message || "Appointment requested. Your consultant will review it soon."}
         </div>
       )}
 
+      {loading ? (
+        <div className={ui.card}>
+          <StateMessage kind="loading" title="Loading your appointments..." />
+        </div>
+      ) : initialError ? (
+        <div className={ui.card}>
+          <StateMessage
+            kind="error"
+            title="We could not load your appointments."
+            hint={error}
+            onRetry={reload}
+          />
+        </div>
+      ) : (
       <div className={dashboard.grid}>
         <div className={dashboard.mainColumn}>
           <section className={`${ui.card} ${dashboard.sectionCard}`}>
             <h2 className={dashboard.sectionTitle}>Upcoming &amp; Pending</h2>
             {active.length === 0 ? (
-              <p className={ui.empty}>
-                No upcoming appointments yet. <Link to="/book">Request one now</Link>.
-              </p>
+              <StateMessage
+                icon="calendar"
+                title="No upcoming appointments yet."
+                hint={<> <Link to="/book">Request one now</Link>.</>}
+              />
             ) : (
               <div className={dashboard.appointmentList}>
                 {activePager.pageItems.map((appointment) => (
@@ -131,6 +156,7 @@ export default function StudentDashboard() {
                     role="student"
                     onAction={handleAction}
                     busy={busy}
+                    unreadCount={unreadMessages[appointment.id] || 0}
                   />
                 ))}
               </div>
@@ -156,6 +182,7 @@ export default function StudentDashboard() {
                     role="student"
                     onAction={handleAction}
                     busy={busy}
+                    unreadCount={unreadMessages[appointment.id] || 0}
                   />
                 ))}
               </div>
@@ -175,6 +202,7 @@ export default function StudentDashboard() {
           <NotificationsPanel />
         </div>
       </div>
+      )}
 
       {cancelTarget && (
         <ConfirmDialog
@@ -191,7 +219,22 @@ export default function StudentDashboard() {
           error={cancelError}
           onClose={() => setCancelTarget(null)}
           onConfirm={handleCancel}
-        />
+        >
+          <div className={ui.field}>
+            <label className={ui.label} htmlFor="student-cancel-reason">
+              Reason (optional)
+            </label>
+            <textarea
+              id="student-cancel-reason"
+              className={ui.textarea}
+              rows={2}
+              maxLength={200}
+              value={cancelReason}
+              onChange={(event) => setCancelReason(event.target.value)}
+              placeholder="Tell your consultant why you need to cancel."
+            />
+          </div>
+        </ConfirmDialog>
       )}
     </div>
   );

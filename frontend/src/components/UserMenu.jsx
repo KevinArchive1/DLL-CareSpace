@@ -1,6 +1,7 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
+import useFocusTrap from "../hooks/useFocusTrap";
 import Icon from "./Icon";
 import ThemeSwitcher from "./ThemeSwitcher";
 import ui from "../styles/ui.module.css";
@@ -9,7 +10,9 @@ import styles from "./UserMenu.module.css";
 export default function UserMenu({ user, onSignOut }) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
+  const drawerRef = useRef(null);
   const close = () => setOpen(false);
+  useFocusTrap(drawerRef, open);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -54,7 +57,15 @@ export default function UserMenu({ user, onSignOut }) {
         createPortal(
           <>
             <div className={styles.backdrop} onClick={close} aria-hidden="true" />
-            <aside id={menuId} className={styles.drawer} aria-label="Account menu">
+            <aside
+              id={menuId}
+              ref={drawerRef}
+              className={styles.drawer}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Account menu"
+              tabIndex={-1}
+            >
               <div className={styles.drawerHead}>
                 <div className={styles.identity}>
                   <img
@@ -96,6 +107,16 @@ export default function UserMenu({ user, onSignOut }) {
                     <dd>{user.course || "Not set"}</dd>
                   </div>
                 )}
+                {user?.role === "consultant" && (
+                  <div className={styles.detailRow}>
+                    <dt>Advises on</dt>
+                    <dd>
+                      {user.consultation_courses?.length
+                        ? user.consultation_courses.join(", ")
+                        : "Not set"}
+                    </dd>
+                  </div>
+                )}
               </dl>
 
               <div className={styles.themeSlot}>
@@ -103,6 +124,15 @@ export default function UserMenu({ user, onSignOut }) {
               </div>
 
               <div className={styles.drawerFooter}>
+                {(user?.role === "student" || user?.role === "consultant") && (
+                  <Link
+                    to="/account"
+                    className={`${ui.btn} ${ui.btnSecondary} ${styles.signOut}`}
+                    onClick={close}
+                  >
+                    Account Settings
+                  </Link>
+                )}
                 {(user?.role === "student" || user?.role === "consultant") && (
                   <Link
                     to="/account/password"

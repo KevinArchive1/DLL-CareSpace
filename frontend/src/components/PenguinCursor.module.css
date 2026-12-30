@@ -46,8 +46,8 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 34px;
-  height: 40px;
+  width: 40px;
+  height: 47px;
   pointer-events: none;
   opacity: 0;
   /* The hero picture sets this to hide the half of the body behind it. */
@@ -83,8 +83,8 @@
 
 .penguin {
   display: block;
-  width: 34px;
-  height: 40px;
+  width: 40px;
+  height: 47px;
   overflow: visible;
   animation: bob 2.6s ease-in-out infinite;
   transform-origin: 50% 92%;

@@ -6,6 +6,7 @@ export const NOTIFICATION_LABELS = {
   booking_rejected: "Appointment declined",
   booking_cancelled: "Appointment cancelled",
   booking_completed: "Appointment completed",
+  booking_reminder: "Visit reminder",
   new_message: "New message",
   account_created: "New student account",
 };
@@ -16,6 +17,7 @@ export const NOTIFICATION_ICONS = {
   booking_rejected: "close",
   booking_cancelled: "alert-triangle",
   booking_completed: "check",
+  booking_reminder: "calendar",
   new_message: "chat",
   account_created: "user",
 };
@@ -28,9 +30,9 @@ export const NOTIFICATION_ICONS = {
 export function notificationLink(notification, role) {
   const { kind, appointment } = notification;
   if (!appointment || role === "admin") return null;
-  return kind === "booking_request"
-    ? { to: "/dashboard", label: "Open dashboard" }
-    : { to: `/appointments/${appointment}/chat`, label: "Open chat" };
+  if (kind === "booking_request") return { to: "/dashboard", label: "Open dashboard" };
+  if (kind === "booking_reminder") return { to: "/dashboard", label: "Open dashboard" };
+  return { to: `/appointments/${appointment}/chat`, label: "Open chat" };
 }
 
 /* "Today, 2:30 PM" for today, otherwise "Dec 27, 2:30 PM". */

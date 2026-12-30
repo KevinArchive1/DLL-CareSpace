@@ -126,6 +126,7 @@ class Notification(models.Model):
         BOOKING_REJECTED = "booking_rejected", "Booking rejected"
         BOOKING_CANCELLED = "booking_cancelled", "Booking cancelled"
         BOOKING_COMPLETED = "booking_completed", "Booking completed"
+        BOOKING_REMINDER = "booking_reminder", "Visit reminder"
         NEW_MESSAGE = "new_message", "New message"
         ACCOUNT_CREATED = "account_created", "New account"
 

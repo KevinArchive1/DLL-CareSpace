@@ -1,4 +1,4 @@
-/* Student courses. The register page and the admin account forms share this list. */
+/* Course codes. Register, admin, booking, and consultant profiles share this list. */
 export const COURSES = [
   "DHRS",
   "ABELS",

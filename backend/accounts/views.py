@@ -261,6 +261,8 @@ class ConsultantListView(APIView):
                     "id": user.pk,
                     "username": user.username,
                     "display_name": user.display_name or user.username,
+                    "consultation_courses": user.consultation_courses,
+                    "consultation_course_labels": user.consultation_course_labels(),
                 }
                 for user in consultants
             ]
@@ -310,6 +312,12 @@ class AdminAccountDetailView(generics.RetrieveUpdateDestroyAPIView):
             changes.append(f"Email to {data['email']}")
         if "course" in data and data["course"] != instance.course:
             changes.append(f"Course to {data['course'] or 'none'}")
+        if (
+            "consultation_courses" in data
+            and data["consultation_courses"] != instance.consultation_courses
+        ):
+            codes = ", ".join(data["consultation_courses"]) or "none"
+            changes.append(f"Advising courses to {codes}")
 
         username = instance.username
         serializer.save()

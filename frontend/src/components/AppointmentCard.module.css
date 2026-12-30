@@ -99,6 +99,26 @@
   color: var(--color-muted);
 }
 
+.chatLink {
+  gap: 7px;
+}
+
+/* New unread messages waiting in this chat. */
+.unreadBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #c0563a;
+  color: #ffffff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
 @media (max-width: 600px) {
   .card {
     padding: 16px;

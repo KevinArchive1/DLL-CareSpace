@@ -128,7 +128,7 @@ function placePose(pose, r, scale) {
     case "behind": {
       x = r.left + 4 * scale;
       y = r.top + r.height * 0.66;
-      const halfW = 17 * scale;
+      const halfW = 20 * scale;
       const overlap = Math.max(
         0,
         Math.min(x + halfW, r.right) - Math.max(x - halfW, r.left),
@@ -161,8 +161,8 @@ function placePose(pose, r, scale) {
   }
 
   return {
-    x: clamp(x, 22, vw - 22),
-    y: clamp(y, 30, vh - 20),
+    x: clamp(x, 24, vw - 24),
+    y: clamp(y, 32, vh - 24),
     tilt,
     flip,
     mood,
@@ -437,8 +437,8 @@ export default function PenguinCursor({ enabled = true }) {
         goal = waiting
           ? { ...point }
           : {
-              x: clamp(target.x + 18, 22, window.innerWidth - 22),
-              y: clamp(target.y + 14, 28, window.innerHeight - 24),
+              x: clamp(target.x + 21, 24, window.innerWidth - 24),
+              y: clamp(target.y + 16, 30, window.innerHeight - 26),
             };
 
         if (now > nextWhim && now - lastMove < SLEEP_AFTER) {

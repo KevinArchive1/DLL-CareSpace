@@ -46,6 +46,16 @@
   gap: 8px;
 }
 
+.formWide {
+  grid-column: 1 / -1;
+}
+
+.advisingCell {
+  font-size: 0.84rem;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
 .roleTag {
   display: inline-block;
   padding: 4px 10px;

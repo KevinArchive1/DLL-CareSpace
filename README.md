@@ -115,3 +115,9 @@ npm run build
 The public layout is adapted from `958209135_1226816666969568_2872019328543693486_n.jpg` ("Mindful Balance"), with a calming soft blue/teal, sage, and warm cream palette.
 
 The interface is responsive across desktop, tablet, and mobile. A slide-out hamburger menu (`frontend/src/components/MobileMenu.jsx`) replaces the desktop navigation and user controls at `<= 1024px` (tablet/mobile only). At `<= 760px`, wide admin tables become stacked label/value cards using `data-label` attributes instead of horizontal scrolling. All styling uses CSS Modules; `frontend/src/styles/global.css` contains tokens and resets only.
+
+## Copyright
+
+© 2026 KevinArchive1. All rights reserved.
+
+Created and owned by KevinArchive1. See [LICENSE](LICENSE) for the full terms.

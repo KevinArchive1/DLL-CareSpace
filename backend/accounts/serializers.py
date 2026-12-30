@@ -15,6 +15,19 @@ REGISTRATION_ERROR = (
 )
 
 
+def clean_course_list(value):
+    """Keep each valid course code once, in the order the user chose."""
+    if not isinstance(value, list):
+        raise serializers.ValidationError("Send a list of course codes.")
+    cleaned = []
+    for code in value:
+        if code not in User.Course.values:
+            raise serializers.ValidationError(f"Unknown course: {code}.")
+        if code not in cleaned:
+            cleaned.append(code)
+    return cleaned
+
+
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
@@ -26,11 +39,35 @@ class UserSerializer(serializers.ModelSerializer):
             "last_name",
             "display_name",
             "course",
+            "consultation_courses",
             "role",
             "is_active",
             "date_joined",
         )
-        read_only_fields = ("id", "role", "is_active", "date_joined")
+        # A person can edit only their own display name and email here. Role,
+        # active state, course codes, and username belong to the admin.
+        read_only_fields = (
+            "id",
+            "username",
+            "first_name",
+            "last_name",
+            "course",
+            "role",
+            "is_active",
+            "date_joined",
+        )
+        extra_kwargs = {
+            "email": {"required": False, "allow_blank": True},
+        }
+
+    def validate_consultation_courses(self, value):
+        return clean_course_list(value)
+
+    def update(self, instance, validated_data):
+        # Only consultants pick the courses they advise on.
+        if instance.role != User.Role.CONSULTANT:
+            validated_data.pop("consultation_courses", None)
+        return super().update(instance, validated_data)
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -145,6 +182,7 @@ class AdminAccountSerializer(serializers.ModelSerializer):
             "last_name",
             "display_name",
             "course",
+            "consultation_courses",
             "role",
             "is_active",
             "is_staff",
@@ -152,6 +190,9 @@ class AdminAccountSerializer(serializers.ModelSerializer):
             "date_joined",
         )
         read_only_fields = ("id", "date_joined", "is_staff")
+
+    def validate_consultation_courses(self, value):
+        return clean_course_list(value)
 
     def create(self, validated_data):
         password = validated_data.pop("password", None)

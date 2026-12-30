@@ -1,5 +1,6 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import useFocusTrap from "../hooks/useFocusTrap";
 import Icon from "./Icon";
 import NotificationList from "./NotificationList";
 import { useNotifications } from "../context/NotificationsContext";
@@ -10,7 +11,9 @@ export default function NotificationBell() {
   const { unread_count: unread, refresh, markAllRead } = useNotifications();
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const drawerRef = useRef(null);
   const close = () => setOpen(false);
+  useFocusTrap(drawerRef, open);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -52,16 +55,30 @@ export default function NotificationBell() {
           </span>
         )}
       </button>
+      {/* Tells screen-reader users when the number of unread notifications changes. */}
+      <span className={ui.srOnly} role="status" aria-live="polite" aria-atomic="true">
+        {unread > 0
+          ? `${unread} unread ${unread === 1 ? "notification" : "notifications"}`
+          : ""}
+      </span>
 
       {open &&
         createPortal(
           <>
             <div className={styles.backdrop} onClick={close} aria-hidden="true" />
-            <aside id={panelId} className={styles.drawer} aria-label="Notifications">
+            <aside
+              id={panelId}
+              ref={drawerRef}
+              className={styles.drawer}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Notifications"
+              tabIndex={-1}
+            >
               <div className={styles.head}>
                 <div className={styles.headText}>
                   <h2 className={styles.title}>Notifications</h2>
-                  <span className={styles.subtitle}>
+                  <span className={styles.subtitle} role="status">
                     {unread > 0 ? `${unread} unread` : "You are all caught up"}
                   </span>
                 </div>

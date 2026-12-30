@@ -54,6 +54,7 @@ class UnavailabilitySerializer(serializers.ModelSerializer):
 class AppointmentSerializer(serializers.ModelSerializer):
     student_name = serializers.SerializerMethodField()
     consultant_name = serializers.SerializerMethodField()
+    consultant_courses = serializers.SerializerMethodField()
 
     class Meta:
         model = Appointment
@@ -63,6 +64,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "student_name",
             "consultant",
             "consultant_name",
+            "consultant_courses",
             "visit_at",
             "topic",
             "decline_reason",
@@ -81,6 +83,17 @@ class AppointmentSerializer(serializers.ModelSerializer):
     def get_consultant_name(obj):
         return obj.consultant.display_name or obj.consultant.username
 
+    @staticmethod
+    def get_consultant_courses(obj):
+        return obj.consultant.consultation_courses
+
+
+class CancelSerializer(serializers.Serializer):
+    """Optional reason given when an appointment is cancelled."""
+
+    reason = serializers.CharField(
+        max_length=200, required=False, allow_blank=True, default=""
+    )
 
 class DeclineSerializer(serializers.Serializer):
     """Optional reason and note a consultant gives when declining a request."""

@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import useFocusTrap from "../hooks/useFocusTrap";
 import ui from "../styles/ui.module.css";
 import styles from "./ConfirmDialog.module.css";
 
@@ -21,6 +22,9 @@ export default function ConfirmDialog({
   onClose,
   onConfirm,
 }) {
+  const dialogRef = useRef(null);
+  useFocusTrap(dialogRef);
+
   useEffect(() => {
     const onKeyDown = (event) => {
       if (event.key === "Escape" && !busy) onClose();
@@ -37,10 +41,12 @@ export default function ConfirmDialog({
       }}
     >
       <div
+        ref={dialogRef}
         className={styles.dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-title"
+        tabIndex={-1}
       >
         <header className={styles.head}>
           <span className={styles.eyebrow}>{eyebrow}</span>
@@ -69,6 +75,7 @@ export default function ConfirmDialog({
               className={`${ui.btn} ${ui.btnSecondary}`}
               disabled={busy}
               onClick={onClose}
+              data-autofocus
             >
               {closeLabel}
             </button>

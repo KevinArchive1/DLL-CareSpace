@@ -1,5 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import CoursePicker from "../../components/CoursePicker";
 import { COURSES } from "../../data/courses";
+import useFocusTrap from "../../hooks/useFocusTrap";
 import ui from "../../styles/ui.module.css";
 import dashboard from "../dashboard/Dashboard.module.css";
 import styles from "./EditAccountDialog.module.css";
@@ -13,6 +15,9 @@ export default function EditAccountDialog({
   onSubmit,
   onClose,
 }) {
+  const dialogRef = useRef(null);
+  useFocusTrap(dialogRef, Boolean(editing));
+
   useEffect(() => {
     const onKeyDown = (event) => {
       if (event.key === "Escape" && !busy) onClose();
@@ -32,7 +37,14 @@ export default function EditAccountDialog({
         if (event.target === event.currentTarget && !busy) onClose();
       }}
     >
-      <div className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="edit-title">
+      <div
+        ref={dialogRef}
+        className={styles.dialog}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-title"
+        tabIndex={-1}
+      >
         <header className={styles.head}>
           <span className={styles.eyebrow}>Edit account</span>
           <h2 id="edit-title" className={styles.title}>
@@ -99,6 +111,21 @@ export default function EditAccountDialog({
               </div>
             )}
           </div>
+
+          {editing.role === "consultant" && (
+            <CoursePicker
+              idPrefix="edit-advising"
+              selected={editing.consultation_courses || []}
+              onToggle={(code) => {
+                const current = editing.consultation_courses || [];
+                patch({
+                  consultation_courses: current.includes(code)
+                    ? current.filter((item) => item !== code)
+                    : [...current, code],
+                });
+              }}
+            />
+          )}
 
           <div className={ui.field}>
             <label className={ui.label} htmlFor="edit-password">New Password (optional)</label>

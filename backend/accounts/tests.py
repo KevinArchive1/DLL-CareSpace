@@ -122,6 +122,45 @@ class AuthTests(APITestCase):
     def test_unauthenticated_me_is_rejected(self):
         self.assertEqual(self.client.get(reverse("me")).status_code, status.HTTP_401_UNAUTHORIZED)
 
+    def test_user_can_edit_own_display_name_and_email_only(self):
+        user = User.objects.create_user(
+            username="s1", password=PASSWORD, role=User.Role.STUDENT,
+            display_name="Old Name", email="old@example.edu",
+        )
+        self.client.force_authenticate(user=user)
+        response = self.client.patch(
+            reverse("me"),
+            {
+                "display_name": "New Name",
+                "email": "new@example.edu",
+                "role": "admin",
+                "is_active": False,
+                "course": "BSIT",
+                "username": "hacker",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        user.refresh_from_db()
+        self.assertEqual(user.display_name, "New Name")
+        self.assertEqual(user.email, "new@example.edu")
+        self.assertEqual(user.role, User.Role.STUDENT)
+        self.assertTrue(user.is_active)
+        self.assertEqual(user.course, "")
+        self.assertEqual(user.username, "s1")
+
+    def test_user_cannot_save_an_invalid_email(self):
+        user = User.objects.create_user(
+            username="s2", password=PASSWORD, role=User.Role.CONSULTANT, email="ok@example.edu"
+        )
+        self.client.force_authenticate(user=user)
+        response = self.client.patch(
+            reverse("me"), {"email": "not-an-email"}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        user.refresh_from_db()
+        self.assertEqual(user.email, "ok@example.edu")
+
     def test_change_password_revokes_other_sessions(self):
         user = User.objects.create_user(username="s1", password=PASSWORD, role=User.Role.STUDENT)
         old_refresh = str(RefreshToken.for_user(user))
@@ -202,6 +241,57 @@ class ConsultantListTests(APITestCase):
         response = self.client.get(reverse("consultants"))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual([item["username"] for item in response.data], ["c1"])
+
+    def test_consultant_picks_courses_and_students_see_them(self):
+        consultant = User.objects.create_user(
+            username="c1", password=PASSWORD, role=User.Role.CONSULTANT
+        )
+        self.client.force_authenticate(user=consultant)
+        response = self.client.patch(
+            reverse("me"),
+            {"consultation_courses": ["BSIT", "BSA", "BSIT"]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["consultation_courses"], ["BSIT", "BSA"])
+
+        student = User.objects.create_user(
+            username="s1", password=PASSWORD, role=User.Role.STUDENT
+        )
+        self.client.force_authenticate(user=student)
+        listed = self.client.get(reverse("consultants"))
+        self.assertEqual(listed.data[0]["consultation_courses"], ["BSIT", "BSA"])
+        self.assertEqual(
+            listed.data[0]["consultation_course_labels"],
+            [
+                "Bachelor of Science in Information Technology",
+                "Bachelor of Science in Accountancy",
+            ],
+        )
+
+    def test_unknown_course_code_is_rejected(self):
+        consultant = User.objects.create_user(
+            username="c1", password=PASSWORD, role=User.Role.CONSULTANT
+        )
+        self.client.force_authenticate(user=consultant)
+        response = self.client.patch(
+            reverse("me"), {"consultation_courses": ["NOPE"]}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        consultant.refresh_from_db()
+        self.assertEqual(consultant.consultation_courses, [])
+
+    def test_student_cannot_set_consultation_courses(self):
+        student = User.objects.create_user(
+            username="s1", password=PASSWORD, role=User.Role.STUDENT
+        )
+        self.client.force_authenticate(user=student)
+        response = self.client.patch(
+            reverse("me"), {"consultation_courses": ["BSIT"]}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        student.refresh_from_db()
+        self.assertEqual(student.consultation_courses, [])
 
 
 class CreateAdminCommandTests(APITestCase):
@@ -296,6 +386,19 @@ class AdminAccountTests(APITestCase):
         self.admin.refresh_from_db()
         self.assertEqual(self.admin.role, User.Role.ADMIN)
         self.assertTrue(self.admin.is_active)
+
+    def test_admin_can_set_consultant_courses(self):
+        consultant = User.objects.create_user(
+            username="counselor3", password=PASSWORD, role=User.Role.CONSULTANT
+        )
+        updated = self.client.patch(
+            reverse("admin-account-detail", args=[consultant.pk]),
+            {"consultation_courses": ["BSSW", "ABELS"]},
+            format="json",
+        )
+        self.assertEqual(updated.status_code, status.HTTP_200_OK)
+        consultant.refresh_from_db()
+        self.assertEqual(consultant.consultation_courses, ["BSSW", "ABELS"])
 
     def test_is_staff_cannot_be_set_through_the_api(self):
         response = self.client.post(

@@ -218,6 +218,62 @@
   font-size: 0.84rem;
 }
 
+.courseBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.courseLabel {
+  color: var(--color-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.courseChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.courseChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border: 1px solid var(--color-border-blue);
+  border-radius: 999px;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.courseChipMatch {
+  border-color: var(--color-sage-border);
+  background: var(--color-sage-soft);
+  color: var(--color-sage-ink);
+}
+
+.matchNote {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.courseNone {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.86rem;
+}
+
 .timeHead {
   display: flex;
   align-items: center;

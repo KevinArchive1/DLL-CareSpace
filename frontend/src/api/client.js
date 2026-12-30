@@ -11,8 +11,30 @@ class ApiError extends Error {
   }
 }
 
+export const SESSION_EXPIRED_EVENT = "dll:session-expired";
+
 export const getAccessToken = () => localStorage.getItem(ACCESS_KEY);
-const getRefreshToken = () => localStorage.getItem(REFRESH_KEY);
+export const getRefreshToken = () => localStorage.getItem(REFRESH_KEY);
+
+function signalSessionExpired() {
+  clearTokens();
+  window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+}
+
+/* Read the "exp" claim (seconds) from a JWT. Returns ms since epoch, or null. */
+export function getTokenExpiry(token) {
+  if (!token) return null;
+  try {
+    const payload = token.split(".")[1];
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const data = JSON.parse(atob(base64));
+    return typeof data.exp === "number" ? data.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+export const getAccessTokenExpiry = () => getTokenExpiry(getAccessToken());
 
 function setTokens(access, refresh) {
   localStorage.setItem(ACCESS_KEY, access);
@@ -48,16 +70,22 @@ async function rawRequest(path, { method = "GET", body, auth = true } = {}) {
   });
 }
 
-async function refreshAccessToken() {
+export async function refreshAccessToken() {
   const refresh = getRefreshToken();
   if (!refresh) return false;
-  const response = await rawRequest("/auth/token/refresh/", {
-    method: "POST",
-    body: { refresh },
-    auth: false,
-  });
+  let response;
+  try {
+    response = await rawRequest("/auth/token/refresh/", {
+      method: "POST",
+      body: { refresh },
+      auth: false,
+    });
+  } catch {
+    /* Network down: keep the tokens and try again later. */
+    return false;
+  }
   if (!response.ok) {
-    clearTokens();
+    signalSessionExpired();
     return false;
   }
   const data = await response.json();
@@ -74,7 +102,7 @@ export async function apiRequest(path, options = {}) {
   }
   if (!response.ok) {
     const data = await response.json().catch(() => null);
-    if (response.status === 401) clearTokens();
+    if (response.status === 401) signalSessionExpired();
     throw new ApiError(
       errorMessage(data, `Request failed (${response.status}).`),
       response.status,
@@ -164,6 +192,9 @@ export const chatApi = {
     apiRequest(`/appointments/${appointmentId}/messages/`, { method: "POST", body: { body } }),
   markRead: (appointmentId) =>
     apiRequest(`/appointments/${appointmentId}/messages/read/`, { method: "POST" }),
+  sendTyping: (appointmentId) =>
+    apiRequest(`/appointments/${appointmentId}/messages/typing/`, { method: "POST" }),
+  getUnreadMessages: () => apiRequest("/appointments/messages-unread/"),
 };
 
 export const adminApi = {

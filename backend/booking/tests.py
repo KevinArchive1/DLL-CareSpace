@@ -7,6 +7,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from .models import Appointment, BookingWindow, Notification, Unavailability
+from .services import expire_old_appointments, send_visit_reminders
 
 User = get_user_model()
 PASSWORD = "CareSpace123!"
@@ -117,6 +118,146 @@ class BookingFlowTests(APITestCase):
         reject = self.client.post(reverse("appointment-reject", args=[appt_id]))
         self.assertEqual(reject.status_code, status.HTTP_200_OK)
         self.assertEqual(reject.data["decline_reason"], "")
+
+    def test_student_cancel_saves_optional_reason_and_notifies_consultant(self):
+        appt_id = self.request_appointment().data["id"]
+        self.client.force_authenticate(user=self.student)
+        cancel = self.client.post(
+            reverse("appointment-cancel", args=[appt_id]),
+            {"reason": "Class conflict"},
+            format="json",
+        )
+        self.assertEqual(cancel.status_code, status.HTTP_200_OK)
+        self.assertEqual(cancel.data["status"], Appointment.Status.CANCELLED)
+        self.assertEqual(cancel.data["decline_reason"], "Class conflict")
+        alert = Notification.objects.get(
+            recipient=self.consultant, kind=Notification.Kind.BOOKING_CANCELLED
+        )
+        self.assertIn("Class conflict", alert.message)
+
+    def test_student_cancel_works_without_a_reason(self):
+        appt_id = self.request_appointment().data["id"]
+        self.client.force_authenticate(user=self.student)
+        cancel = self.client.post(reverse("appointment-cancel", args=[appt_id]))
+        self.assertEqual(cancel.status_code, status.HTTP_200_OK)
+        self.assertEqual(cancel.data["decline_reason"], "")
+        alert = Notification.objects.get(
+            recipient=self.consultant, kind=Notification.Kind.BOOKING_CANCELLED
+        )
+        self.assertNotIn("Reason", alert.message)
+
+    def test_appointment_includes_consultant_courses(self):
+        self.consultant.consultation_courses = ["BSIT", "BSA"]
+        self.consultant.save(update_fields=["consultation_courses"])
+        appt_id = self.request_appointment().data["id"]
+        self.client.force_authenticate(user=self.student)
+        listed = self.client.get(reverse("appointments"))
+        self.assertEqual(listed.data[0]["consultant_courses"], ["BSIT", "BSA"])
+
+        self.client.force_authenticate(user=self.consultant)
+        confirm = self.client.post(reverse("appointment-confirm", args=[appt_id]))
+        self.assertEqual(confirm.data["consultant_courses"], ["BSIT", "BSA"])
+
+    def test_past_pending_and_confirmed_appointments_close_on_read(self):
+        past_pending = Appointment.objects.create(
+            student=self.student,
+            consultant=self.consultant,
+            visit_at=local_future_dt(days_ahead=-2, hour=9),
+            status=Appointment.Status.PENDING,
+        )
+        past_confirmed = Appointment.objects.create(
+            student=self.student,
+            consultant=self.consultant,
+            visit_at=local_future_dt(days_ahead=-1, hour=10),
+            status=Appointment.Status.CONFIRMED,
+        )
+        future = self.request_appointment().data["id"]
+
+        self.client.force_authenticate(user=self.student)
+        self.client.get(reverse("appointments"))
+
+        past_pending.refresh_from_db()
+        past_confirmed.refresh_from_db()
+        self.assertEqual(past_pending.status, Appointment.Status.CANCELLED)
+        self.assertIn("expired", past_pending.decline_note)
+        self.assertEqual(past_confirmed.status, Appointment.Status.COMPLETED)
+        self.assertEqual(
+            Appointment.objects.get(pk=future).status, Appointment.Status.PENDING
+        )
+        self.assertEqual(
+            Notification.objects.filter(
+                recipient=self.consultant, kind=Notification.Kind.BOOKING_CANCELLED
+            ).count(),
+            1,
+        )
+        self.assertEqual(
+            Notification.objects.filter(
+                recipient=self.consultant, kind=Notification.Kind.BOOKING_COMPLETED
+            ).count(),
+            1,
+        )
+
+    def test_visit_reminder_goes_once_to_both_people(self):
+        soon = local_future_dt(days_ahead=0, hour=23)
+        if soon <= timezone.now():
+            soon = timezone.now() + timezone.timedelta(hours=2)
+        appointment = Appointment.objects.create(
+            student=self.student,
+            consultant=self.consultant,
+            visit_at=soon,
+            status=Appointment.Status.CONFIRMED,
+        )
+        Appointment.objects.create(
+            student=self.student,
+            consultant=self.consultant,
+            visit_at=timezone.now() + timezone.timedelta(days=3),
+            status=Appointment.Status.CONFIRMED,
+        )
+        self.assertEqual(send_visit_reminders(), 1)
+        self.assertEqual(send_visit_reminders(), 0)
+        for person in (self.student, self.consultant):
+            notes = Notification.objects.filter(
+                recipient=person, kind=Notification.Kind.BOOKING_REMINDER
+            )
+            self.assertEqual(notes.count(), 1)
+            self.assertEqual(notes.first().appointment_id, appointment.pk)
+            self.assertIn("Reminder", notes.first().message)
+
+    def test_visit_reminder_skips_pending_and_cancelled(self):
+        soon = timezone.now() + timezone.timedelta(hours=2)
+        Appointment.objects.create(
+            student=self.student,
+            consultant=self.consultant,
+            visit_at=soon,
+            status=Appointment.Status.PENDING,
+        )
+        self.assertEqual(send_visit_reminders(), 0)
+        self.assertEqual(
+            Notification.objects.filter(kind=Notification.Kind.BOOKING_REMINDER).count(),
+            0,
+        )
+
+    def test_expire_old_appointments_closes_all_and_is_idempotent(self):
+        Appointment.objects.create(
+            student=self.student,
+            consultant=self.consultant,
+            visit_at=local_future_dt(days_ahead=-2, hour=9),
+            status=Appointment.Status.PENDING,
+        )
+        Appointment.objects.create(
+            student=self.student,
+            consultant=self.consultant,
+            visit_at=local_future_dt(days_ahead=-1, hour=10),
+            status=Appointment.Status.CONFIRMED,
+        )
+        self.assertEqual(expire_old_appointments(), 2)
+        self.assertEqual(expire_old_appointments(), 0)
+        self.assertEqual(
+            Appointment.objects.filter(status=Appointment.Status.CANCELLED).count(), 1
+        )
+        self.assertEqual(
+            Appointment.objects.filter(status=Appointment.Status.COMPLETED).count(), 1
+        )
 
     def test_decline_rejects_a_long_note(self):
         appt_id = self.request_appointment().data["id"]
