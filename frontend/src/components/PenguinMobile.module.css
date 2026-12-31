@@ -1,17 +1,17 @@
 /*
- * Position for the phone and tablet penguin.
- * The pose and mood styles come from PenguinCursor.module.css.
- * It stays under the pointer layer and never blocks a tap.
+ * The phone and tablet penguin.
+ * It stays in the bottom-right corner and reacts when tapped.
+ * The pose, mood and trick styles come from PenguinCursor.module.css.
  */
 .root {
+  --scale: 0.95;
   position: fixed;
-  top: 0;
-  left: 0;
+  right: 18px;
+  bottom: 24px;
   width: 0;
   height: 0;
   z-index: 9997;
   pointer-events: none;
-  will-change: transform;
 }
 
 /* A fine pointer already has the mouse penguin. Hide this one there. */
@@ -19,4 +19,65 @@
   .root {
     display: none;
   }
+}
+
+@media (max-width: 480px) {
+  .root {
+    --scale: 0.9;
+    right: 12px;
+    bottom: 20px;
+  }
+}
+
+/* A small invisible box over the penguin that catches taps. */
+.tap {
+  position: absolute;
+  left: -30px;
+  top: -36px;
+  width: 60px;
+  height: 68px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.tap:focus-visible {
+  outline: 2px solid var(--color-focus-outline);
+  outline-offset: 2px;
+}
+
+/* The small speech bubble above the penguin. */
+.bubble {
+  position: absolute;
+  right: 6px;
+  bottom: 44px;
+  max-width: 200px;
+  width: max-content;
+  padding: 7px 11px;
+  border-radius: 12px 12px 4px 12px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: right;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px) scale(0.96);
+  transform-origin: bottom right;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.bubbleShow {
+  opacity: 1;
+  transform: translateY(0) scale(1);
 }
