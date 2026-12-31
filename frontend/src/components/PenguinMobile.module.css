@@ -4,10 +4,10 @@
  * The pose, mood and trick styles come from PenguinCursor.module.css.
  */
 .root {
-  --scale: 0.95;
+  --scale: 1.1;
   position: fixed;
-  right: 18px;
-  bottom: 24px;
+  right: 20px;
+  bottom: 92px;
   width: 0;
   height: 0;
   z-index: 9997;
@@ -23,19 +23,19 @@
 
 @media (max-width: 480px) {
   .root {
-    --scale: 0.9;
-    right: 12px;
-    bottom: 20px;
+    --scale: 1;
+    right: 16px;
+    bottom: 84px;
   }
 }
 
 /* A small invisible box over the penguin that catches taps. */
 .tap {
   position: absolute;
-  left: -30px;
-  top: -36px;
-  width: 60px;
-  height: 68px;
+  left: -34px;
+  top: -42px;
+  width: 68px;
+  height: 80px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -55,7 +55,7 @@
 .bubble {
   position: absolute;
   right: 6px;
-  bottom: 44px;
+  bottom: 54px;
   max-width: 200px;
   width: max-content;
   padding: 7px 11px;
