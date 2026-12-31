@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import cursor from "./PenguinCursor.module.css";
 import styles from "./PenguinMobile.module.css";
 import { TAP_TRICKS, TRICK_CLASS, pickTrick } from "./penguinTricks";
+import { prefersReducedMotion } from "../utils/motion";
 
 /* Lines the penguin says now and then in a small bubble. */
 const LINES = [
@@ -27,8 +28,8 @@ const REPLY_CHANCE = 0.5;
 
 /**
  * A penguin for phones and tablets.
- * It stays in the bottom-right corner and never blocks the page.
- * A tap on the penguin plays a random trick and sometimes a short line.
+ * It takes the place of the Back to top button in the bottom-right corner.
+ * A tap plays a random trick, sometimes a short line, and goes back to the top.
  */
 export default function PenguinMobile({ enabled = true }) {
   const buttonRef = useRef(null);
@@ -87,7 +88,7 @@ export default function PenguinMobile({ enabled = true }) {
       }, wait);
     };
 
-    /* A tap on the penguin plays one random trick. It is never the same twice. */
+    /* A tap plays one random trick, like the Back to top button, and goes up. */
     const onTap = () => {
       const { name, ms } = pickTrick(TAP_TRICKS, lastTrick);
       lastTrick = name;
@@ -95,6 +96,10 @@ export default function PenguinMobile({ enabled = true }) {
       setTrick(name);
       trickTimer = window.setTimeout(() => setTrick(""), ms);
       if (Math.random() < REPLY_CHANCE) speak();
+      window.scrollTo({
+        top: 0,
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+      });
     };
 
     const onVisibility = () => {
@@ -266,7 +271,7 @@ export default function PenguinMobile({ enabled = true }) {
         type="button"
         ref={buttonRef}
         className={styles.tap}
-        aria-label="Penguin. Tap for a trick."
+        aria-label="Penguin. Tap for a trick and go back to the top."
       />
     </div>
   );

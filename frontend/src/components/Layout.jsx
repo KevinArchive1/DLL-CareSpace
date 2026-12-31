@@ -145,7 +145,7 @@ export default function Layout({ children, penguinOn, onTogglePenguin }) {
           </p>
         </div>
       </footer>
-      <BackToTop />
+      <BackToTop replacedByPenguin={penguinOn} />
     </div>
   );
 }

@@ -1,13 +1,15 @@
 /*
  * The phone and tablet penguin.
- * It stays in the bottom-right corner and reacts when tapped.
+ * It takes the place of the Back to top button: same corner, same spot.
+ * A tap plays a trick and goes back to the top of the page.
  * The pose, mood and trick styles come from PenguinCursor.module.css.
  */
 .root {
-  --scale: 1.1;
+  --scale: 0.95;
   position: fixed;
-  right: 20px;
-  bottom: 92px;
+  /* Center of the Back to top button: 26px side + half of 46px. */
+  right: 49px;
+  bottom: 49px;
   width: 0;
   height: 0;
   z-index: 9997;
@@ -21,11 +23,17 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .root {
-    --scale: 1;
-    right: 16px;
-    bottom: 84px;
+    /* Center of the small Back to top button: 16px side + half of 42px. */
+    right: 37px;
+    bottom: 37px;
+  }
+}
+
+@media (max-width: 360px) {
+  .root {
+    --scale: 0.85;
   }
 }
 
