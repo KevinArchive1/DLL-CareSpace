@@ -10,6 +10,17 @@ const INTERACTIVE =
 /* How long the screen must stay still before the penguin sleeps. */
 const SLEEP_AFTER = 5500;
 
+/* Steady walking pace in pixels per second. */
+const WALK_SPEED = 520;
+/* The walk loop can slow down or speed up inside these limits. */
+const WALK_SLOW_MIN = 0.8;
+const WALK_SLOW_MAX = 1.6;
+/* It starts to walk at the far line and stops at the near line. */
+const START_NEAR = 4;
+const STOP_NEAR = 1.5;
+/* The penguin rests this many pixels above the bottom of the screen. */
+const BOTTOM_OFFSET = 66;
+
 /* Small things the penguin does now and then when nothing happens. */
 const WHIMS = ["look", "stretch", "peck", "bounce"];
 
@@ -152,9 +163,12 @@ export default function PenguinMobile({ enabled = true }) {
     if (!node) return undefined;
 
     const baseScale = window.innerWidth < 480 ? 0.9 : 0.95;
+    /* The bottom rest spot. It eases to the new height, so the phone address
+       bar does not move the target at once. */
+    let bottomY = window.innerHeight - BOTTOM_OFFSET;
     const point = {
       x: window.innerWidth * 0.8,
-      y: window.innerHeight - 66,
+      y: bottomY,
     };
     const target = { ...point };
     let edgeX = point.x;
@@ -176,6 +190,9 @@ export default function PenguinMobile({ enabled = true }) {
     let heroTurn = 0;
     let heroEl = null;
     let lastScroll = window.scrollY;
+    let lastTick = performance.now();
+    let walkSlowNow = 1;
+    let walkingNow = false;
     let frame = 0;
     let instantTimer = 0;
     let reactionTimer = 0;
@@ -344,8 +361,12 @@ export default function PenguinMobile({ enabled = true }) {
 
     const tick = () => {
       const now = performance.now();
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTick) / 1000));
+      lastTick = now;
       const vw = window.innerWidth;
       const vh = window.innerHeight;
+      /* Ease the bottom rest spot to the current screen height. */
+      bottomY += (vh - BOTTOM_OFFSET - bottomY) * 0.08;
 
       /* Keep the penguin on the picture while the page moves. */
       if (heroEl && now < heroUntil) {
@@ -369,15 +390,15 @@ export default function PenguinMobile({ enabled = true }) {
         node.style.setProperty("--scale", baseScale.toFixed(3));
         node.style.setProperty("--tilt", "0");
         target.x = clamp(edgeX, 34, vw - 34);
-        target.y = vh - 66;
+        target.y = bottomY;
       }
 
       const inHero = Boolean(heroEl && now < heroUntil);
 
-      /* After a tap, go back to the bottom edge. */
+      /* After a tap, walk back to the bottom edge. */
       if (!inHero && now > tapUntil) {
         target.x = clamp(edgeX, 34, vw - 34);
-        target.y = vh - 66;
+        target.y = bottomY;
       }
 
       /* Now and then, visit the hero picture. */
@@ -396,14 +417,33 @@ export default function PenguinMobile({ enabled = true }) {
         setReaction("");
       }
 
-      const speed = Math.hypot(target.x - point.x, target.y - point.y);
-      point.x += (target.x - point.x) * 0.15;
-      point.y += (target.y - point.y) * 0.15;
+      /* Walk to the spot at a steady pace with time, like the mouse penguin. */
+      const gap = Math.hypot(target.x - point.x, target.y - point.y);
+      const limit = walkingNow ? STOP_NEAR : START_NEAR;
+      let moved = 0;
+      if (gap > limit) {
+        moved = Math.min(gap, WALK_SPEED * dt);
+        point.x += ((target.x - point.x) / gap) * moved;
+        point.y += ((target.y - point.y) / gap) * moved;
+      }
+      walkingNow = gap > limit;
       node.style.transform = `translate3d(${point.x}px, ${point.y}px, 0)`;
+
+      /* The waddle follows the real speed: slower steps or faster steps. */
+      const walkSpeed = moved / dt;
+      const slow = clamp(
+        WALK_SPEED / Math.max(walkSpeed, 1),
+        WALK_SLOW_MIN,
+        WALK_SLOW_MAX,
+      );
+      if (Math.abs(slow - walkSlowNow) > 0.05) {
+        walkSlowNow = slow;
+        node.style.setProperty("--walk-slow", slow.toFixed(3));
+      }
 
       const resting =
         !inHero && now > tapUntil && now - lastAction > SLEEP_AFTER;
-      setWalkOnce(!inHero && !resting && speed > 1.6);
+      setWalkOnce(!inHero && !resting && moved > 0.3);
       setSleepOnce(resting);
       if (resting) {
         setWhimOnce("");
@@ -431,6 +471,7 @@ export default function PenguinMobile({ enabled = true }) {
         frame = 0;
       } else if (!frame) {
         lastAction = performance.now();
+        lastTick = performance.now();
         lastScroll = window.scrollY;
         frame = window.requestAnimationFrame(tick);
       }
