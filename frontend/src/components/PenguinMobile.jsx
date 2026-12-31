@@ -6,25 +6,81 @@ import { prefersReducedMotion } from "../utils/motion";
 
 /* Lines the penguin says now and then in a small bubble. */
 const LINES = [
-  "Hi there!",
-  "Tap me for a trick!",
-  "Waddle waddle.",
-  "What a nice page.",
-  "Take a slow breath.",
-  "I like it here.",
-  "Be kind to yourself.",
-  "Need a hand? Look around.",
-  "One more tap?",
-  "Sending good vibes!",
+  "How are you feeling today?",
+  "It is okay to rest.",
+  "One small step is still progress.",
+  "You do not have to carry it alone.",
+  "Take a slow breath with me.",
+  "Hard days do not last forever.",
+  "Asking for help is a brave step.",
+  "Be as kind to yourself as to a friend.",
+  "Your feelings are valid.",
+  "A short break can help.",
+  "Need to talk? Book a chat with us.",
+  "Small habits build strong minds.",
+  "You matter, even on quiet days.",
+  "Talk to someone you trust today.",
+  "Tap me to go back to the top.",
 ];
 
 /* Time the bubble stays on screen, in milliseconds. */
 const SAY_FOR = 3600;
-/* The pause between two lines, in milliseconds. */
-const SAY_MIN = 9000;
-const SAY_MAX = 16000;
+/* The pause between two lines, in milliseconds. Longer on purpose. */
+const SAY_MIN = 20000;
+const SAY_MAX = 36000;
+/* No bubble for a short time after the user scrolls. */
+const SCROLL_QUIET = 1000;
 /* A tap sometimes gets a short reply. */
 const REPLY_CHANCE = 0.5;
+/* A tap must be short and still. A swipe scrolls the page and does nothing. */
+const TAP_MOVE = 12;
+const TAP_MAX_MS = 600;
+/* Go to the top only when the page is down at least this far. */
+const SCROLL_MIN = 120;
+/* Recent lines are skipped so the same line does not come back soon. */
+const RECENT_KEY = "dll-penguin-recent";
+const RECENT_KEEP = 5;
+
+/* Read the recent line list for this browser tab. */
+function loadRecent() {
+  try {
+    const raw = JSON.parse(window.sessionStorage.getItem(RECENT_KEY) || "[]");
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((n) => Number.isInteger(n) && n >= 0 && n < LINES.length);
+  } catch {
+    return [];
+  }
+}
+
+function saveRecent(list) {
+  try {
+    window.sessionStorage.setItem(RECENT_KEY, JSON.stringify(list));
+  } catch {
+    /* Storage is blocked. The list still lives in memory. */
+  }
+}
+/* First-visit hint: what the penguin does. It shows one time only. */
+const HINT_KEY = "dll-penguin-hint";
+const HINT_TEXT = "Tap me to go back to the top.";
+const HINT_DELAY = 1200;
+const HINT_FOR = 5000;
+
+/* Read the hint flag. A blocked storage counts as seen. */
+function hintSeen() {
+  try {
+    return window.localStorage.getItem(HINT_KEY) === "1";
+  } catch {
+    return true;
+  }
+}
+
+function markHintSeen() {
+  try {
+    window.localStorage.setItem(HINT_KEY, "1");
+  } catch {
+    /* Storage is blocked. Nothing to save. */
+  }
+}
 
 /**
  * A penguin for phones and tablets.
@@ -36,6 +92,7 @@ export default function PenguinMobile({ enabled = true }) {
   const [supported, setSupported] = useState(false);
   const [trick, setTrick] = useState("");
   const [line, setLine] = useState("");
+  const [hint, setHint] = useState("");
 
   useEffect(() => {
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
@@ -64,64 +121,233 @@ export default function PenguinMobile({ enabled = true }) {
     let trickTimer = 0;
     let sayTimer = 0;
     let hideTimer = 0;
+    let hintTimer = 0;
+    let hintHideTimer = 0;
+    let quietTimer = 0;
     let lastTrick = "";
-    let lastLine = -1;
+    let press = null;
+    let recent = loadRecent();
+    /* Time of the last scroll by the user, not by a tap on the penguin. */
+    let lastUserScrollAt = -1e9;
+    /* Scroll events from our own smooth scroll to the top are ignored. */
+    let ignoreScrollUntil = 0;
+    /* The hint can pause while the user scrolls or types, then go on. */
+    let hintLeft = HINT_FOR;
+    let hintRunning = false;
+    let hintStart = 0;
 
-    /* Show one line in the bubble for a short time. */
+    /* True while the user is typing in a field. */
+    const isTyping = () => {
+      const el = document.activeElement;
+      if (!el) return false;
+      const tag = el.tagName;
+      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+    };
+
+    /* No bubble while the tab is hidden, the user types, or just scrolled. */
+    const isBusy = () =>
+      document.hidden || isTyping() || performance.now() - lastUserScrollAt < SCROLL_QUIET;
+
+    const hideLine = () => {
+      window.clearTimeout(hideTimer);
+      setLine("");
+    };
+
+    /* Show the hint and count down its time. */
+    const startHint = () => {
+      if (hintRunning || hintLeft <= 0 || isBusy()) return;
+      hintRunning = true;
+      hintStart = performance.now();
+      setHint(HINT_TEXT);
+      window.clearTimeout(hintHideTimer);
+      hintHideTimer = window.setTimeout(() => {
+        hintRunning = false;
+        hintLeft = 0;
+        setHint("");
+      }, hintLeft);
+    };
+
+    /* Pause the hint and keep the time it has left. */
+    const pauseHint = () => {
+      if (!hintRunning) return;
+      hintRunning = false;
+      hintLeft = Math.max(0, hintLeft - (performance.now() - hintStart));
+      window.clearTimeout(hintHideTimer);
+      setHint("");
+    };
+
+    /* The user found him. The hint is no longer needed. */
+    const dropHint = () => {
+      hintRunning = false;
+      hintLeft = 0;
+      window.clearTimeout(hintHideTimer);
+      setHint("");
+    };
+
+    /* Run a check when the user seems to be quiet again. */
+    const resumeSoon = () => {
+      window.clearTimeout(quietTimer);
+      quietTimer = window.setTimeout(() => {
+        if (document.hidden) return;
+        if (isBusy()) {
+          resumeSoon();
+          return;
+        }
+        startHint();
+      }, SCROLL_QUIET + 100);
+    };
+
+    /* Show one random line that is not in the recent list. */
     const speak = () => {
-      let i = Math.floor(Math.random() * LINES.length);
-      if (i === lastLine) i = (i + 1) % LINES.length;
-      lastLine = i;
+      if (isTyping()) return;
+      let pool = LINES.map((_, i) => i).filter((i) => !recent.includes(i));
+      if (!pool.length) pool = LINES.map((_, i) => i);
+      const i = pool[Math.floor(Math.random() * pool.length)];
+      recent = [...recent, i].slice(-RECENT_KEEP);
+      saveRecent(recent);
       setLine(LINES[i]);
       window.clearTimeout(hideTimer);
       hideTimer = window.setTimeout(() => setLine(""), SAY_FOR);
     };
 
-    /* Plan the next line. Nothing is planned while the tab is hidden. */
-    const nextSay = () => {
+    /* Plan the next line. If the user is busy, try again later. */
+    const scheduleSay = (wait) => {
       window.clearTimeout(sayTimer);
       if (document.hidden) return;
-      const wait = SAY_MIN + Math.random() * (SAY_MAX - SAY_MIN);
+      const delay = wait ?? SAY_MIN + Math.random() * (SAY_MAX - SAY_MIN);
       sayTimer = window.setTimeout(() => {
+        if (isBusy()) {
+          scheduleSay(1500);
+          return;
+        }
         speak();
-        nextSay();
-      }, wait);
+        scheduleSay();
+      }, delay);
     };
 
     /* A tap plays one random trick, like the Back to top button, and goes up. */
     const onTap = () => {
+      dropHint();
       const { name, ms } = pickTrick(TAP_TRICKS, lastTrick);
       lastTrick = name;
       window.clearTimeout(trickTimer);
       setTrick(name);
       trickTimer = window.setTimeout(() => setTrick(""), ms);
+      ignoreScrollUntil = performance.now() + 1800;
       if (Math.random() < REPLY_CHANCE) speak();
-      window.scrollTo({
-        top: 0,
-        behavior: prefersReducedMotion() ? "auto" : "smooth",
-      });
+      /* At the top of the page there is nowhere to go. Just play the trick. */
+      if (window.scrollY > SCROLL_MIN) {
+        window.scrollTo({
+          top: 0,
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
+        });
+      }
+    };
+
+    /* A press is only a tap when it is short and does not move much. */
+    const onPointerDown = (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      press = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
+    };
+
+    const onPointerMove = (e) => {
+      if (!press || e.pointerId !== press.id) return;
+      const moved = Math.hypot(e.clientX - press.x, e.clientY - press.y);
+      if (moved > TAP_MOVE) press = null;
+    };
+
+    const onPointerUp = (e) => {
+      if (!press || e.pointerId !== press.id) return;
+      const p = press;
+      press = null;
+      const moved = Math.hypot(e.clientX - p.x, e.clientY - p.y);
+      const held = performance.now() - p.t;
+      if (moved > TAP_MOVE || held > TAP_MAX_MS) return;
+      onTap();
+    };
+
+    const onPointerCancel = () => {
+      /* The browser took over for a scroll. Not a tap. */
+      press = null;
+    };
+
+    const onClick = (e) => {
+      /* Keyboard only: Enter or Space gives detail 0. Pointer taps are above. */
+      if (e.detail === 0) onTap();
+    };
+
+    const onScroll = () => {
+      if (performance.now() < ignoreScrollUntil) return;
+      lastUserScrollAt = performance.now();
+      hideLine();
+      pauseHint();
+      resumeSoon();
+    };
+
+    const onFocusIn = () => {
+      if (!isTyping()) return;
+      hideLine();
+      pauseHint();
+    };
+
+    const onFocusOut = () => {
+      window.setTimeout(() => {
+        if (!isTyping()) resumeSoon();
+      }, 0);
     };
 
     const onVisibility = () => {
       if (document.hidden) {
         window.clearTimeout(sayTimer);
-        window.clearTimeout(hideTimer);
-        setLine("");
+        window.clearTimeout(quietTimer);
+        hideLine();
+        pauseHint();
       } else {
-        nextSay();
+        scheduleSay();
+        resumeSoon();
       }
     };
 
-    nextSay();
-    button.addEventListener("click", onTap);
+    /* Show the first-visit hint one time, then save the flag. */
+    if (!hintSeen()) {
+      const tryHint = () => {
+        if (isBusy()) {
+          hintTimer = window.setTimeout(tryHint, 400);
+          return;
+        }
+        markHintSeen();
+        startHint();
+      };
+      hintTimer = window.setTimeout(tryHint, HINT_DELAY);
+    }
+
+    scheduleSay();
+    button.addEventListener("pointerdown", onPointerDown);
+    button.addEventListener("pointermove", onPointerMove);
+    button.addEventListener("pointerup", onPointerUp);
+    button.addEventListener("pointercancel", onPointerCancel);
+    button.addEventListener("click", onClick);
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
 
     return () => {
       window.clearTimeout(trickTimer);
       window.clearTimeout(sayTimer);
       window.clearTimeout(hideTimer);
-      button.removeEventListener("click", onTap);
+      window.clearTimeout(hintTimer);
+      window.clearTimeout(hintHideTimer);
+      window.clearTimeout(quietTimer);
+      button.removeEventListener("pointerdown", onPointerDown);
+      button.removeEventListener("pointermove", onPointerMove);
+      button.removeEventListener("pointerup", onPointerUp);
+      button.removeEventListener("pointercancel", onPointerCancel);
+      button.removeEventListener("click", onClick);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
     };
   }, [active]);
 
@@ -260,12 +486,12 @@ export default function PenguinMobile({ enabled = true }) {
         </div>
       </div>
       <div
-        className={[styles.bubble, line ? styles.bubbleShow : ""]
+        className={[styles.bubble, line || hint ? styles.bubbleShow : ""]
           .filter(Boolean)
           .join(" ")}
         aria-hidden="true"
       >
-        {line}
+        {line || hint}
       </div>
       <button
         type="button"

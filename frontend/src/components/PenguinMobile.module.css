@@ -2,14 +2,20 @@
  * The phone and tablet penguin.
  * It takes the place of the Back to top button: same corner, same spot.
  * A tap plays a trick and goes back to the top of the page.
+ * It stays clear of the phone safe areas (notch, home bar, rounded corners).
  * The pose, mood and trick styles come from PenguinCursor.module.css.
  */
 .root {
   --scale: 0.95;
+  /* Safe-area insets. They are 0px when the phone has none. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
   position: fixed;
   /* Center of the Back to top button: 26px side + half of 46px. */
-  right: 49px;
-  bottom: 49px;
+  right: calc(49px + var(--safe-right));
+  bottom: calc(49px + var(--safe-bottom));
   width: 0;
   height: 0;
   z-index: 9997;
@@ -26,8 +32,8 @@
 @media (max-width: 640px) {
   .root {
     /* Center of the small Back to top button: 16px side + half of 42px. */
-    right: 37px;
-    bottom: 37px;
+    right: calc(37px + var(--safe-right));
+    bottom: calc(37px + var(--safe-bottom));
   }
 }
 
@@ -37,13 +43,24 @@
   }
 }
 
-/* A small invisible box over the penguin that catches taps. */
+/* Small landscape screens: a shorter view, so keep him small and low. */
+@media (max-height: 480px) {
+  .root {
+    --scale: 0.8;
+    right: calc(32px + var(--safe-right));
+    bottom: calc(32px + var(--safe-bottom));
+  }
+}
+
+/* A small invisible box close to his body that catches taps.
+ * The body is about 38 by 45px, so the box is only a little larger.
+ * It stays inside the screen: 37px to each edge minus 23/25px. */
 .tap {
   position: absolute;
-  left: -34px;
-  top: -42px;
-  width: 68px;
-  height: 80px;
+  left: -23px;
+  top: -25px;
+  width: 46px;
+  height: 50px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -64,7 +81,8 @@
   position: absolute;
   right: 6px;
   bottom: 54px;
-  max-width: 200px;
+  /* Never wider than the screen minus the safe sides and the side gap. */
+  max-width: min(200px, calc(100vw - var(--safe-left) - var(--safe-right) - 56px));
   width: max-content;
   padding: 7px 11px;
   border-radius: 12px 12px 4px 12px;
@@ -76,6 +94,7 @@
   font-weight: 600;
   line-height: 1.3;
   text-align: right;
+  overflow-wrap: anywhere;
   pointer-events: none;
   opacity: 0;
   transform: translateY(4px) scale(0.96);
@@ -88,4 +107,21 @@
 .bubbleShow {
   opacity: 1;
   transform: translateY(0) scale(1);
+}
+
+/* Small landscape screens: a smaller bubble that stays off the top edge. */
+@media (max-height: 480px) {
+  .tap {
+    left: -20px;
+    top: -22px;
+    width: 40px;
+    height: 44px;
+  }
+
+  .bubble {
+    bottom: 44px;
+    max-width: min(170px, calc(100vw - var(--safe-left) - var(--safe-right) - 40px));
+    padding: 6px 10px;
+    font-size: 12px;
+  }
 }
