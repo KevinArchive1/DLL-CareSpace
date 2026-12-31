@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import styles from "./PenguinCursor.module.css";
+import { CLICK_TRICKS, TRICK_CLASS, pickTrick } from "./penguinTricks";
 
 /* Elements the penguin can hold on to. */
 const INTERACTIVE =
@@ -10,6 +11,23 @@ const SLEEP_AFTER = 4000;
 /* A still pointer starts a short pause before the penguin follows again. */
 const IDLE_GAP = 500;
 const FOLLOW_DELAY = 200;
+
+/* Steady walking pace in pixels per second. */
+const WALK_SPEED = 250;
+/* The walk loop can slow down or speed up inside these limits. */
+const WALK_SLOW_MIN = 0.8;
+const WALK_SLOW_MAX = 1.5;
+/* A gap this big starts a short faster walk to catch up. */
+const CATCH_AFTER = 420;
+const CATCH_FACTOR = 1.7;
+/* The penguin stops when it is this close to its spot. */
+const STOP_NEAR = 24;
+/* It starts to walk again only when it is this far from its spot. */
+const START_NEAR = 34;
+/* The walk mode stays on for a short moment after the penguin stops. */
+const WALK_HOLD = 150;
+/* The walk pose blends into the idle pose over this many milliseconds. */
+const SETTLE_MS = 260;
 
 /* Small things the penguin does now and then when nothing happens. */
 const WHIMS = ["look", "stretch", "peck", "bounce"];
@@ -219,7 +237,7 @@ export default function PenguinCursor({ enabled = true }) {
   const [flip, setFlip] = useState(false);
   const [whim, setWhim] = useState("");
   const [busy, setBusy] = useState(false);
-  const [clicking, setClicking] = useState(false);
+  const [trick, setTrick] = useState("");
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -263,11 +281,49 @@ export default function PenguinCursor({ enabled = true }) {
     let nextWhim = performance.now() + 4200;
     let frame = 0;
     let clickTimer = 0;
+    let lastTrick = "";
     let reactionTimer = 0;
     let whimTimer = 0;
     let lastMove = performance.now();
+    let lastTick = performance.now();
+    let walkSlowNow = 1;
     let wakeAt = 0;
     let heroTurn = 0;
+    let posedFor = null;
+    let walkingNow = false;
+    let walkHoldUntil = 0;
+    let walkShown = false;
+    let settleAnims = [];
+    let parts = null;
+
+    /* Blend the last walk frame into the idle pose, so it does not jump. */
+    const stopSettle = () => {
+      settleAnims.forEach((anim) => anim.cancel());
+      settleAnims = [];
+    };
+    const startSettle = () => {
+      stopSettle();
+      if (!parts) {
+        parts = [
+          `.${styles.penguin}`,
+          `.${styles.flipperLeft}`,
+          `.${styles.flipperRight}`,
+          `.${styles.footLeft}`,
+          `.${styles.footRight}`,
+        ].map((sel) => node.querySelector(sel));
+      }
+      settleAnims = parts
+        .map((el) => {
+          if (!el) return null;
+          const from = window.getComputedStyle(el).transform;
+          if (!from || from === "none") return null;
+          return el.animate(
+            [{ transform: from }, { transform: "none" }],
+            { duration: SETTLE_MS, easing: "ease-out" },
+          );
+        })
+        .filter(Boolean);
+    };
 
     const setModeOnce = (next) => {
       if (next === modeNow) return;
@@ -359,14 +415,17 @@ export default function PenguinCursor({ enabled = true }) {
     };
 
     const onDown = (event) => {
-      setClicking(true);
+      /* A click starts one random trick. It is never the same trick twice. */
+      const { name, ms } = pickTrick(CLICK_TRICKS, lastTrick);
+      lastTrick = name;
+      window.clearTimeout(clickTimer);
+      setTrick(name);
+      clickTimer = window.setTimeout(() => setTrick(""), ms);
       setVisible(true);
       lastMove = performance.now();
       const hit =
         event.target instanceof Element ? event.target.closest(INTERACTIVE) : null;
       if (hit) flash("happy", 850);
-      window.clearTimeout(clickTimer);
-      clickTimer = window.setTimeout(() => setClicking(false), 620);
     };
 
     const onLeave = () => {
@@ -380,10 +439,15 @@ export default function PenguinCursor({ enabled = true }) {
 
     const tick = () => {
       const now = performance.now();
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTick) / 1000));
+      lastTick = now;
 
       let goal = target;
       let attached = false;
       let waiting = false;
+      let spot = null;
+      let scale = 1;
+      let gliding = false;
 
       if (hovering && hoverEl && hoverEl.isConnected) {
         if (now - rectAt > 100) {
@@ -400,38 +464,20 @@ export default function PenguinCursor({ enabled = true }) {
             } else {
               poseFor = { el: hoverEl, pose: choosePose(hoverEl, rect) };
             }
-            setPoseOnce(poseFor.pose);
           }
-          const scale =
+          scale =
             HERO_SCALE[poseFor.pose] ??
             clamp(
               0.72,
               1.05,
               0.86 + Math.min(rect.width, 320) / 1400 + (rect.height > 60 ? 0.04 : 0),
             );
-          const spot = placePose(poseFor.pose, rect, scale);
+          spot = placePose(poseFor.pose, rect, scale);
           goal = spot;
-          node.style.setProperty("--scale", scale.toFixed(3));
-          node.style.setProperty("--tilt", spot.tilt.toFixed(1));
-          node.style.setProperty("--clip", spot.clip || "none");
-          setFlipOnce(spot.flip);
-          setMoodOnce(spot.mood);
-          setBusyOnce(
-            Boolean(hoverEl.closest('[aria-busy="true"]')) ||
-              hoverEl.matches(":disabled"),
-          );
         }
       }
 
       if (!attached) {
-        setPoseOnce("free");
-        setFlipOnce(false);
-        setBusyOnce(false);
-        setMoodOnce("calm");
-        node.style.setProperty("--scale", "1");
-        node.style.setProperty("--tilt", "0");
-        node.style.setProperty("--clip", "none");
-
         /* Wait out the pause, then walk to the pointer again. */
         waiting = now < wakeAt;
         goal = waiting
@@ -451,36 +497,123 @@ export default function PenguinCursor({ enabled = true }) {
         setWhimOnce("");
       }
 
-      /* Speed is the gap to the spot it wants, not to the pointer. */
-      const speed = Math.hypot(goal.x - point.x, goal.y - point.y);
-
       if (reactionUntil && now > reactionUntil) {
         reactionUntil = 0;
         setReaction("");
       }
 
-      const k = attached ? 0.2 : 0.24;
-      point.x += (goal.x - point.x) * k;
-      point.y += (goal.y - point.y) * k;
+      /* Walk to the spot at a steady pace. A big gap walks a bit faster. */
+      const gap = Math.hypot(goal.x - point.x, goal.y - point.y);
+      if (attached && posedFor === hoverEl && gap > CATCH_AFTER) {
+        /* The element moved far away: let go of the pose and walk again. */
+        posedFor = null;
+      }
+      const pace = WALK_SPEED * (gap > CATCH_AFTER ? CATCH_FACTOR : 1);
+      const stopNear = attached ? 1.5 : STOP_NEAR;
+      const startNear = attached ? 1.5 : START_NEAR;
+      let moved = 0;
+      if (attached && posedFor === hoverEl && gap > stopNear) {
+        /* The element moved a little: keep the pose and follow it. */
+        gliding = true;
+        moved = gap * 0.2;
+        point.x += ((goal.x - point.x) / gap) * moved;
+        point.y += ((goal.y - point.y) / gap) * moved;
+        walkingNow = false;
+      } else {
+        /* Start at the far line and walk until the near line. */
+        const limit = walkingNow ? stopNear : startNear;
+        if (gap > limit) {
+          moved = Math.min(gap, pace * dt);
+          point.x += ((goal.x - point.x) / gap) * moved;
+          point.y += ((goal.y - point.y) / gap) * moved;
+        }
+        walkingNow = gap > limit;
+      }
+      const remaining = Math.max(0, gap - moved);
+
+      /* Take the hover pose only when the penguin reaches its spot. */
+      const posed = attached && (posedFor === hoverEl || remaining <= stopNear + 0.5);
+      if (posed) {
+        if (posedFor !== hoverEl) {
+          posedFor = hoverEl;
+          setPoseOnce(poseFor.pose);
+        }
+        node.style.setProperty("--scale", scale.toFixed(3));
+        node.style.setProperty("--tilt", spot.tilt.toFixed(1));
+        node.style.setProperty("--clip", spot.clip || "none");
+        setFlipOnce(spot.flip);
+        setMoodOnce(spot.mood);
+        setBusyOnce(
+          Boolean(hoverEl.closest('[aria-busy="true"]')) ||
+            hoverEl.matches(":disabled"),
+        );
+      } else {
+        posedFor = null;
+        setPoseOnce("free");
+        setFlipOnce(false);
+        setBusyOnce(false);
+        setMoodOnce("calm");
+        node.style.setProperty("--scale", "1");
+        node.style.setProperty("--tilt", "0");
+        node.style.setProperty("--clip", "none");
+      }
+
+      const walkSpeed = moved / dt;
+      /* The walk loop follows the real speed: slower steps or faster steps. */
+      const slow = clamp(
+        WALK_SPEED / Math.max(walkSpeed, 1),
+        WALK_SLOW_MIN,
+        WALK_SLOW_MAX,
+      );
+      if (Math.abs(slow - walkSlowNow) > 0.05) {
+        walkSlowNow = slow;
+        node.style.setProperty("--walk-slow", slow.toFixed(3));
+      }
+
       node.style.transform = `translate3d(${point.x}px, ${point.y}px, 0)`;
       arrow.style.transform = `translate3d(${target.x}px, ${target.y}px, 0)`;
 
       const dozing = !hovering && now - lastMove > SLEEP_AFTER;
-      setModeOnce(
-        hovering
+      const stepping =
+        moved > 0.3 && !gliding && !(attached && posedFor === hoverEl);
+      if (stepping) walkHoldUntil = now + WALK_HOLD;
+      /* Pause the walk frames while the penguin waits, so it does not restart. */
+      node.classList.toggle(styles.paused, !stepping);
+      const holding = !stepping && !posed && !waiting && now < walkHoldUntil;
+      const walkMode = stepping || holding;
+      const nextMode = walkMode
+        ? "walk"
+        : hovering
           ? "hover"
           : waiting
             ? "idle"
-            : speed > 1.4
-              ? "walk"
-              : dozing
-                ? "sleep"
-                : "idle",
-      );
-      frame = window.requestAnimationFrame(tick);
+            : dozing
+              ? "sleep"
+              : "idle";
+      if (walkShown && !walkMode && nextMode === "idle") startSettle();
+      if (walkMode) stopSettle();
+      walkShown = walkMode;
+      setModeOnce(nextMode);
+      /* No frames while the tab is hidden. The loop waits for the tab. */
+      frame = document.hidden ? 0 : window.requestAnimationFrame(tick);
     };
 
-    frame = window.requestAnimationFrame(tick);
+    /* Stop the loop when the tab hides, and start again when it shows. */
+    const onVisibility = () => {
+      if (document.hidden) {
+        window.cancelAnimationFrame(frame);
+        frame = 0;
+        stopSettle();
+      } else if (!frame) {
+        lastTick = performance.now();
+        lastMove = performance.now();
+        wakeAt = 0;
+        frame = window.requestAnimationFrame(tick);
+      }
+    };
+
+    frame = document.hidden ? 0 : window.requestAnimationFrame(tick);
+    document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onDown, { passive: true });
     window.addEventListener("dll-penguin", onStatus);
@@ -492,7 +625,9 @@ export default function PenguinCursor({ enabled = true }) {
       window.clearTimeout(clickTimer);
       window.clearTimeout(reactionTimer);
       window.clearTimeout(whimTimer);
+      settleAnims.forEach((anim) => anim.cancel());
       observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("dll-penguin", onStatus);
@@ -516,7 +651,7 @@ export default function PenguinCursor({ enabled = true }) {
     mode === "walk" ? styles.walk : "",
     mode === "sleep" ? styles.sleep : "",
     flip ? styles.flip : "",
-    clicking ? styles.clicking : "",
+    TRICK_CLASS[trick] || "",
     visible ? styles.visible : "",
   ]
     .filter(Boolean)

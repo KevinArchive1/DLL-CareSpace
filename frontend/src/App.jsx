@@ -4,6 +4,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import DashboardLayout from "./components/DashboardLayout";
 import Layout from "./components/Layout";
 import PenguinCursor from "./components/PenguinCursor";
+import PenguinMobile from "./components/PenguinMobile";
 import StateMessage from "./components/StateMessage";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
@@ -114,6 +115,7 @@ function PublicSite() {
   return (
     <>
       <PenguinCursor enabled={penguinOn} />
+      <PenguinMobile enabled={penguinOn} />
       <Layout penguinOn={penguinOn} onTogglePenguin={() => setPenguinOn((prev) => !prev)}>
         <HomePage onOpenBooking={openBooking} />
       </Layout>

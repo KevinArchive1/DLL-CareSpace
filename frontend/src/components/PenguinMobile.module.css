@@ -1,0 +1,22 @@
+/*
+ * Position for the phone and tablet penguin.
+ * The pose and mood styles come from PenguinCursor.module.css.
+ * It stays under the pointer layer and never blocks a tap.
+ */
+.root {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 9997;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* A fine pointer already has the mouse penguin. Hide this one there. */
+@media (hover: hover) and (pointer: fine) {
+  .root {
+    display: none;
+  }
+}
